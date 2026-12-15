@@ -1,0 +1,374 @@
+{
+  "ok": true,
+  "file": "campus_1640.blend",
+  "checks": {
+    "dataset": 9,
+    "rendering": 52,
+    "camera_cuts": 63,
+    "light_and_post": 17,
+    "optical_materials": 57,
+    "finishes": 8,
+    "openings": 2,
+    "interiors": 5,
+    "vegetation": 24,
+    "south_cameras": 26,
+    "chengda": 11
+  },
+  "failed": [],
+  "metrics": {
+    "units": {
+      "system": "METRIC",
+      "length_unit": "METERS",
+      "scale_length": 1.0
+    },
+    "packed_files": {
+      "externals": [],
+      "packed_images": 0,
+      "libraries": []
+    },
+    "timeline": {
+      "frame_start": 1,
+      "frame_end": 288,
+      "frame_step": 1
+    },
+    "output": {
+      "engine": "CYCLES",
+      "resolution_x": 1920,
+      "resolution_y": 1080,
+      "resolution_percentage": 100,
+      "pixel_aspect_x": 1.0,
+      "pixel_aspect_y": 1.0,
+      "fps": 24,
+      "fps_base": 1.0,
+      "use_compositing": true,
+      "use_sequencer": false,
+      "film_transparent": false,
+      "use_overwrite": false,
+      "use_border": false,
+      "use_file_extension": true,
+      "use_persistent_data": true,
+      "use_placeholder": false,
+      "use_motion_blur": true,
+      "motion_blur_shutter": 0.4000000059604645
+    },
+    "image": {
+      "file_format": "PNG",
+      "color_depth": "16",
+      "color_mode": "RGB",
+      "compression": 30
+    },
+    "color_management": {
+      "view_transform": "AgX",
+      "look": "AgX - Medium High Contrast",
+      "exposure": -0.12200000137090683,
+      "gamma": 1.0
+    },
+    "cycles": {
+      "device": "GPU",
+      "samples": 384,
+      "max_bounces": 12,
+      "diffuse_bounces": 4,
+      "glossy_bounces": 4,
+      "transmission_bounces": 12,
+      "transparent_max_bounces": 16,
+      "volume_bounces": 2,
+      "sample_clamp_direct": 0.0,
+      "sample_clamp_indirect": 10.0,
+      "use_adaptive_sampling": true,
+      "adaptive_threshold": 0.009999999776482582,
+      "adaptive_min_samples": 8,
+      "use_denoising": true,
+      "denoiser": "OPENIMAGEDENOISE",
+      "denoising_input_passes": "RGB_ALBEDO_NORMAL",
+      "denoising_prefilter": "ACCURATE",
+      "denoising_use_gpu": false,
+      "use_light_tree": true,
+      "seed": 1408,
+      "use_animated_seed": false,
+      "use_auto_tile": false
+    },
+    "sample_profiles": {
+      "saved_animation": 384,
+      "job_verification": 512,
+      "job_preview": 12
+    },
+    "shots": [
+      {
+        "camera": "01 · 南门 · 新民西路",
+        "frames": [
+          {
+            "f": 1,
+            "lens_mm": 28.0,
+            "f_stop": 4.0,
+            "eye_xyz": [
+              -33.72,
+              -186.58,
+              1.658
+            ],
+            "ground_surface": "05 总图｜场地与街廓",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 29.963
+          },
+          {
+            "f": 48,
+            "lens_mm": 28.0,
+            "f_stop": 4.0,
+            "eye_xyz": [
+              -32.295,
+              -185.902,
+              1.658
+            ],
+            "ground_surface": "05 总图｜场地与街廓",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 29.002
+          },
+          {
+            "f": 96,
+            "lens_mm": 28.0,
+            "f_stop": 4.0,
+            "eye_xyz": [
+              -30.84,
+              -185.21,
+              1.658
+            ],
+            "ground_surface": "05 总图｜场地与街廓",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 28.078
+          }
+        ]
+      },
+      {
+        "camera": "02 · 砚池 · 东桥",
+        "frames": [
+          {
+            "f": 97,
+            "lens_mm": 50.0,
+            "f_stop": 3.2,
+            "eye_xyz": [
+              -27.13,
+              -35.68,
+              1.663
+            ],
+            "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 25.382
+          },
+          {
+            "f": 144,
+            "lens_mm": 50.0,
+            "f_stop": 3.2,
+            "eye_xyz": [
+              -27.189,
+              -36.763,
+              1.663
+            ],
+            "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 25.467
+          },
+          {
+            "f": 192,
+            "lens_mm": 50.0,
+            "f_stop": 3.2,
+            "eye_xyz": [
+              -27.25,
+              -37.87,
+              1.663
+            ],
+            "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 25.602
+          }
+        ]
+      },
+      {
+        "camera": "03 · 来秀楼 · 外廊与晚自习",
+        "frames": [
+          {
+            "f": 193,
+            "lens_mm": 28.0,
+            "f_stop": 3.5,
+            "eye_xyz": [
+              -3.07,
+              -34.45,
+              1.718
+            ],
+            "ground_surface": "05 总图｜南北主路与校前广场",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 30.36
+          },
+          {
+            "f": 240,
+            "lens_mm": 28.0,
+            "f_stop": 3.5,
+            "eye_xyz": [
+              -3.723,
+              -33.065,
+              1.718
+            ],
+            "ground_surface": "05 总图｜南北主路与校前广场",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 28.872
+          },
+          {
+            "f": 288,
+            "lens_mm": 28.0,
+            "f_stop": 3.5,
+            "eye_xyz": [
+              -4.39,
+              -31.65,
+              1.718
+            ],
+            "ground_surface": "05 总图｜南北主路与校前广场",
+            "above_grade_m": 1.65,
+            "focus_distance_m": 27.359
+          }
+        ]
+      }
+    ],
+    "sun": {
+      "energy": 5.349999904632568,
+      "angle": 0.015009831637144089
+    },
+    "sun_vector": {
+      "elevation_deg": 13.0,
+      "azimuth_deg": 207.0
+    },
+    "glare": {
+      "glare_type": "FOG_GLOW",
+      "quality": "HIGH",
+      "threshold": 1.7999999523162842,
+      "mix": -0.800000011920929,
+      "size": 7
+    },
+    "optics": {
+      "glass_materials": 53,
+      "water_materials": [
+        "砚池 @375845"
+      ]
+    },
+    "finishes": {
+      "material_counts": {
+        "雨后柏油": 2,
+        "水洗面砖": 25,
+        "青石铺装": 18,
+        "林地": 18,
+        "旧木": 29,
+        "池岸湖石": 54,
+        "天然石材": 27
+      },
+      "renderable_building_bevels": 33
+    },
+    "openings": {
+      "count_by_building": [
+        150,
+        140,
+        150,
+        60,
+        100,
+        90,
+        90,
+        90,
+        150
+      ],
+      "tested": 1020,
+      "failed": 0
+    },
+    "interior": {
+      "furnished_rooms": 256,
+      "area_lights": 256,
+      "tube_materials": 1,
+      "area_spectrum": [
+        "blackbody"
+      ]
+    },
+    "botany": {
+      "rendered_leaf_graphs": 8,
+      "leaf_materials": 7,
+      "prototype_points": 187231,
+      "fallen_leaf_points": 1201
+    },
+    "south": [
+      {
+        "shot": "S01 · 新民西路 · 校门与文昌苑",
+        "frame": 24,
+        "height_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "shot": "S02 · 铭墙侧面 · 值班室",
+        "frame": 72,
+        "height_m": [
+          1.65,
+          1.6495,
+          1.65
+        ]
+      },
+      {
+        "shot": "S03 · 门内 · 林荫主路",
+        "frame": 120,
+        "height_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "shot": "S04 · 南苑 · 万里澄澈坊",
+        "frame": 168,
+        "height_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "shot": "S05 · 文昌苑 · 食堂与架空廊",
+        "frame": 216,
+        "height_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "shot": "S06 · 国际部 · 课程基地",
+        "frame": 264,
+        "height_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      }
+    ],
+    "chengda_study": [
+      {
+        "name": "C01 · 过街廊东端 · 楼址待核",
+        "above_grade_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "name": "C02 · 原艺术楼 · 南面入口推演",
+        "above_grade_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      },
+      {
+        "name": "C03 · 成达楼 · 报告厅内景推演",
+        "above_grade_m": [
+          1.65,
+          1.65,
+          1.65
+        ]
+      }
+    ]
+  }
+}

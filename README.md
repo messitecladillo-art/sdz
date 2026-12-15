@@ -2,6 +2,12 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园外观三维复原
 
+**雨后 16:40 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明和十二张实渲](archviz/README.md)
+
+电影版使用包内的 `campus_1640.blend`。来秀楼南侧按校庆照片重建了折返梯、题名墙、过街廊和路侧圆柱。南门片区和成达楼有独立核对路线。**成达楼楼址待核**，报告厅暂放过街廊东翼。下方离线漫游、GLB 与根目录底模为先前的轻量版本。
+
+![来秀楼 · 新版入口](archviz/previews/f000240.png)
+
 [下载离线漫游包（约 12 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[影像覆盖表](COVERAGE.md)　·　[正投影总图](images/plan.jpg)
 
 ![由东南向西北看旧校区。下方为新民西路，左侧是笔架山，右侧是运动场。](images/aerial.jpg)
