@@ -105,7 +105,12 @@ def track():
 
 def lawn():
     group('田径场｜草地足球场与田赛区')
-    # Long rectangular turf between the dusty green D-zones; slight mottling from wear.
+    # The 2018 opening at 08:10 and 2019 flag ceremony at 00:42 show red
+    # aprons, two green sectors, small light circles, and separate sand pits.
+    for cy,angle in ((NORTH,pi),(SOUTH,0)):
+        face(arc(CX,cy,INNER,INNER,angle,angle+pi,56),.095,RED)
+    face(arc(223.4,83.5,1.19,1.19,0,2*pi,36)[:-1],.112,'#6F7267')
+    ellipse_ring(223.4,83.5,1.19,1.19,0,2*pi,.055,.12,'#58564D')
     shape=[(172.3,89.1),(238.2,89.1),(240.05,97.3),(240.05,187.5),
            (238.6,198.0),(172.0,198.0),(170.4,187.7),(170.4,97.4)]
     slab(shape,.091,.035,'#91A074')
@@ -135,11 +140,16 @@ def lawn():
     tile(181.5,200.0,226.7,202.0,.115,'#A16D5D')
     for x in (183.3,224.8):
         tile(x-.14,200.0,x+.14,202.0,.141,'#E4DEC8')
-    # Two fan-shaped sand landing sectors are distinctly visible on the south D.
-    for apex,left,right in (((199.7,206.2),(182.0,206.2),(196.6,218.05)),
-                            ((209.5,206.2),(213.0,218.05),(227.1,206.2))):
-        face([apex,left,right],.129,'#C4AE88')
-        paint([left,apex,right],.10,.147,'#B4AB8A')
+    for side in (-1,1):
+        edge=[(CX+side*x,y) for x,y in ((3.53,206.1),(21.22,206.1),(7.26,217.92),
+              (5.69,215.25),(4.38,211.84),(3.72,208.83))]
+        face(edge,.123,'#748750')
+        paint(edge+[edge[0]],.085,.132,'#798850')
+        for dx,yy,r in ((22.27,206.32,1.09),(24.78,207.78,.91)):
+            xx=CX+side*dx
+            face(arc(xx,yy,r,r,0,2*pi,36)[:-1],.121,'#C6BDAB')
+            ellipse_ring(xx,yy,r,r,0,2*pi,.087,.137,'#7D6C59')
+        strip((CX+side*1.23,198.46),(CX+side*1.23,222.52),.055,.141,'#D6B9A5')
     for x in (203.45,207.65):
         strip((x,64.5),(x,88.8),.09,.117,'#CAD1B9')
     # Low blue high-jump landing mat on northern D, visible in 2021 track photo.

@@ -102,8 +102,9 @@ def teach(x,y,w,d,n,title,rotation=0,awning=False):
             box(0,yy-.4,z+3.46,w,.76,.38,iv)
         roofkit(w,d,h)
         box(0,yy+.11,h+.16,w+.86,2.63,.22,iv)
-        box(-w*.5+3,yy-.07,0,6.4,.64,h,iv)
-        for j in range(1,n):box(-w*.5+3,yy+.274,j*floor-.15,6.34,.055,.09,base)
+        if title:
+            box(-w*.5+3,yy-.07,0,6.4,.64,h,iv)
+            for j in range(1,n):box(-w*.5+3,yy+.274,j*floor-.15,6.34,.055,.09,base)
         if title:
             px=5.9 if awning else -w*.5+3
             if awning:
@@ -120,6 +121,63 @@ def teach(x,y,w,d,n,title,rotation=0,awning=False):
                         box(sx,yy+5.625-k*.25,1.062+k*.173,.22,.267,.049,base)
                     rod((sx,yy+5.72,1.135),(sx,yy+.125,5.011),.061,'#959C97',8)
             for i,c in enumerate(title):sign(c,px,yy+(1.95 if awning else .386),(10.24 if awning else h-4.2)-i*1.81,1.11,1.31,gold)
+def dacheng_return():
+    """The lettered court wing in the 2019 flag ceremony (20–25 s) and 2021 photo 16."""
+    with at(53.55,188.25,0,-90):
+        width,front=5.90,3.82
+        left=-width/2
+        wall='#D4D2C9'; rails='#71797A'; newel='#889294'
+        # The return enters the existing west classroom wing at local y=0.
+        box(.34,1.79,0,width-.68,3.88,19.22,wall)
+        box(0,front-.16,0,width,.32,21.88,wall)
+        box(0,.06,19.19,width,.23,2.69,wall)
+        box(width*.5-.10,1.96,19.19,.20,3.81,2.69,wall)
+        for j in range(1,6):
+            z=3.84*j
+            box(0,front+.012,z-.14,width,.055,.09,'#AEB1AC')
+            # The short slab bears on the return and wraps its front corner.
+            box(left-.13,front-.71,z-.21,1.92,2.16,.25,por)
+            box(left-.13,front-.71,z+.04,1.90,2.14,.05,'#BFC0B7')
+            x1,x2=left-1.03,left+.77; y1,y2=front-1.72,front+.30
+            if j<5:
+                box(left+.65,front-.87,z+.09,.073,1.23,2.37,'@344E56')
+                box(left+.61,front-.87,z+.09,.039,.044,2.35,'#879092')
+            for a,b in [((left+.67,y1),(x1,y1)),((x1,y1),(x1,y2)),
+                        ((x1,y2),(x2,y2)),((x2,y2),(x2,front))]:
+                dx,dy=b[0]-a[0],b[1]-a[1];length=math.hypot(dx,dy)
+                for h,r in ((.28,.017),(1.01,.032)):
+                    rod((*a,z+h),(*b,z+h),r,rails,6)
+                bars=max(1,round(length/.145))
+                for k in range(bars):
+                    t=k/bars
+                    cyl(a[0]+t*dx,a[1]+t*dy,z+.082,.026 if k==0 else .014,
+                        .93,newel if k==0 else rails,6)
+        # Perforated upper side wall: polygonal reveals lead to recessed glazing.
+        height=1.34;bottom=19.20
+        for yc in (.94,2.65):
+            verts=[]; faces=[]; colors=[]
+            # Include the four exact directions toward the rectangular corners.
+            angles=sorted(set([2*pi*i/32 for i in range(32)]+
+                          [atan2(v,u)%(2*pi) for u in (-.855,.855) for v in (-height,height)]))
+            for a in angles:
+                u,v=cos(a),sin(a)
+                lim=min(.855/max(abs(u),1e-9),height/max(abs(v),1e-9))
+                for xx,r in ((left,lim),(left,.662),(left+.16,.616)):
+                    verts.append((xx,yc+r*u,bottom+height+r*v))
+            for i in range(len(angles)):
+                k=i*3;m=((i+1)%len(angles))*3
+                faces.extend([(k,m,m+1,k+1),(k+1,m+1,m+2,k+2)])
+                colors.extend((wall,'#A6A69D'))
+            # On the negative-x facade exterior normals point toward the courtyard.
+            emit(verts,[tuple(reversed(f)) for f in faces],colors)
+            rod((left+.16,yc,bottom+height),(left+.191,yc,bottom+height),
+                .614,'@486674',32)
+        box(left+.08,.043,19.20,.16,.086,2.68,wall)
+        box(left+.08,3.66,19.20,.16,.31,2.68,wall)
+        box(-.31,1.91,21.87,width+1.65,5.18,.22,por)
+        for j,ch in enumerate('大成楼'):
+            sign(ch,.31,front+.057,17.15-j*2.0,1.15,1.27,gold)
+
 def academic():
     group('01 教学区｜来秀楼 · 南向外廊')
     teach(111.04,214.4,59.55,11.3,5,'来秀楼',0,True)
@@ -132,8 +190,9 @@ def academic():
         box(0,0,19.75,9.1,4.25,.33,por)
     link(80,214,4.1,5.2,7,3)
     group('01 教学区｜大成楼 · 围合天井')
-    teach(72.6,178.8,58.2,11.6,5,'大成楼')
+    teach(72.6,178.8,58.2,11.6,5,'')
     with at(48.9,196):shell(9.3,23.8,5,3.84,iv,4,aspects=(1,3))
+    dacheng_return()
     with at(87.2,197.1):
         cyl(0,0,0,5.1,3.3,'#D1DBD8',32)
         cyl(0,0,3.31,5.5,.26,por,32)
@@ -209,21 +268,59 @@ def dorms():
             for j in range(9):
                 xx=-11.44+i*5.71;yy=-22+j*5.5
                 box(xx,yy,10.01,5.57,5.43,.14,'#A6B2B2' if (i+j)%4 else '#B7BDB9')
-        panel(0,24.65,.68,23.7,8.47,13,4)
+        tile='#E1E1D7';joint='#B9C0BB';frame='#414B4B'
+        box(0,26.98,.03,25.4,5.36,.45,'#B3B1A4')
+        panel(0,24.68,5.64,23.7,2.43,12,1,'@384C50',frame)
+        box(0,24.665,3.88,23.8,.22,1.72,tile)
+        for side in [-1,1]:
+            panel(side*7.92,24.7,.56,7.9,3.28,5,2,'@435557',frame)
+        # The ground-floor lobby in the photo has a dark metal transom and paired glass doors.
+        box(0,24.69,.48,7.95,.18,3.41,'#344140')
+        for k in range(6):
+            xx=(k-2.5)*1.23
+            box(xx,24.81,.51,1.17,.07,2.23,'@354849' if k%2 else '@425253')
+            box(xx,24.805,2.81,1.17,.08,.87,'@4C5C59')
+            box(xx,24.86,.50,1.18,.035,.11,frame)
+            hx=xx+(.47 if k%2==0 else -.47)
+            rod((hx,24.91,1.15),(hx,24.91,1.70),.022,'#B4B7A9',7)
+        box(0,24.852,2.72,7.55,.065,.10,frame)
+        def flight_piece(x0,x1,y,width,z0,z1,height,col):
+            # A continuous inclined section, used for the folded stair soffit and tiled parapet.
+            verts=[(x,yy,z) for yy in [y-width/2,y+width/2]
+                   for x,z in [(x0,z0),(x1,z1),(x1,z1+height),(x0,z0+height)]]
+            emit(verts,[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],col)
         for s in [-1,1]:
-            box(s*12.96,26.93,.05,2.73,5.85,9.6,iv)
-            box(s*4.4,28.5,0,.42,.52,9.7,iv)
-            box(s*4.4,25.78,0,.42,.52,9.7,iv)
-            for k in range(23):
-                box(s*(10.99-.307*k),27.45,.49+.18*k,.316,2.3,.23,iv)
-            for u in [26.39,28.51]:
-                rod((s*11.08,u,1.6),(s*4.1,u,5.72),.076,base)
-        box(0,27.38,4.45,8.61,3.03,.35,iv)
-        box(0,28.83,4.65,9.33,.23,1.28,iv)
-        sign('学生食堂',0,28.98,5.31,4.55,.75,gold)
+            box(s*12.96,26.93,.05,2.73,5.85,10.33,tile)
+            box(s*12.96,29.872,.06,2.73,.04,3.65,'#B9C5C8')
+            for h in (3.76,9.30):box(s*12.96,29.895,h,2.72,.024,.072,joint)
+            box(s*4.4,28.5,.46,.70,.73,4.03,'#C6B9A2')
+            box(s*4.4,28.5,4.47,.51,.57,5.13,tile)
+            box(s*4.4,25.78,.46,.55,.62,9.12,tile)
+            box(s*10.74,27.24,2.38,1.30,3.38,.25,tile)
+            for x0,x1,y,lo,hi in [(5.83,10.15,26.35,.48,2.63),(10.15,5.83,28.03,2.63,4.78)]:
+                flight_piece(s*x0,s*x1,y,1.68,lo-.27,hi-.27,.27,'#D4D3C6')
+                for k in range(14):
+                    xx=x0+(x1-x0)*(k+.5)/14
+                    box(s*xx,y,lo+(hi-lo)*k/14-.10,abs(x1-x0)/14+.006,1.68,.255,'#C2C1B5')
+                edge=y+.825
+                flight_piece(s*x0,s*x1,edge,.13,lo-.25,hi-.25,1.07,tile)
+                rod((s*x0,edge,lo+1.04),(s*x1,edge,hi+1.04),.031,'#9FA7A0',7)
+                for k in range(8):
+                    u=k/7;xx=s*(x0+(x1-x0)*u);z=lo+(hi-lo)*u
+                    rod((xx,edge,z+.80),(xx,edge,z+1.04),.018,'#A4ACA6',6)
+        box(0,27.52,4.44,11.83,3.29,.34,tile)
+        box(0,29.07,4.60,12.02,.21,1.25,tile)
+        box(0,29.19,4.60,12.02,.045,.17,'#B8C1C0')
+        rod((-6,29.09,6.05),(6,29.09,6.05),.028,'#A3AAA1',7)
+        for x in range(-6,7):rod((x,29.09,5.84),(x,29.09,6.05),.017,silver,6)
+        sign('学生食堂',0,29.207,5.28,4.55,.75,gold)
         box(0,27.1,9.58,28.7,6.27,.29,por)
-        box(0,30.1,9.7,25,.3,1.41,'#235280')
-        stairs(0,31,0,25,.48,2.13,3)
+        for xx in (-8,0,8):box(xx,27.3,9.40,.22,5.4,.19,tile)
+        box(0,30.1,9.69,25,.30,1.40,'#155088')
+        for j in range(105):box(-12.4+j*.238,30.268,9.72,.034,.045,1.34,'#286A9E')
+        box(0,30.27,11.066,25.10,.073,.056,'#557D93')
+        box(0,30.25,9.656,25.08,.075,.063,'#364954')
+        stairs(0,31,0,25,.48,2.13,4,'#B4B1A2')
     group('02 北苑｜西侧附楼')
     with at(28,113):shell(16,10.5,2,3.6,cool)
     with at(31,156,0,88):shell(39,9,3,3.4,'#E2DCCA',1)

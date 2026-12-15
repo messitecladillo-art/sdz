@@ -1,31 +1,54 @@
-# 旧校区三维查看器
+# 从南门步行进入旧校区
 
-## 打开与打包
+解压仓库根目录的 Danyang-offline.zip 后直接打开 HTML，支持断网使用。网页只需 WebGL 2。双击分离版 index.html 时，浏览器限制本地文件互读，可点“选择模型”或将仓库内的 campus.glb 拖入页面。
 
-将 GLB 与查看器打成一个 HTML 后双击即可打开。打包器使用 Python 标准库，可在断网环境中运行。
+## 路线和控制
 
-    python pack.py "校园.glb" "旧校区漫游.html"
+单击画面捕获鼠标，Esc 释放。拖动和方向键也能转动视角。W A S D 行走，Shift 跑步，空格跳起。M 打开地图，可从 14 个地点出发。1 至 9 和 0 对应前 10 个地点。R 返回最近一次选择的落脚点，Home 回南门。F 切换鸟瞰，L 切换光照，H 收起界面。手机用左侧摇杆移动，在其余区域滑动转向。
 
-如需生成分离版静态站点，可执行下方命令。
+从砚池北岸往南走，石桥和两条山径均可到山顶东亭。草地、道路、楼前台阶按真实模型高度通行。封闭楼体和水面不通行。跳跃为视点起落，保持行人的水平碰撞限制，无法越栏进入水中。当前只开放户外空间。
 
-    python pack.py "校园.glb" "site/index.html" --external
+## 重新打包
 
-将生成的 index.html 与 campus.glb 放在同一目录。静态服务器会自动加载模型。直接双击分离版网页时，可点“选择模型”载入同目录的 GLB，也可将模型拖到画布上。
+在本目录调用 Python 3。前两条生成独立网页或带独立 GLB 的静态站点，第三条只更新仓库的入口 HTML。
 
-仓库根目录是分离版 index.html。在本目录可从界面模板和本地运行库重新生成它。
+```shell
+python pack.py ../../campus.glb ../../out/Danyang.html
+python pack.py ../../campus.glb ../../out/site/index.html --external
+python pack.py --index ../../index.html
+```
 
-    python pack.py --index ../../index.html
+Three.js r169、OrbitControls、GLTFLoader 和 BufferGeometryUtils 已打进 viewer.bundle.js。LICENSE-three.txt 的许可文本随 HTML 分发。修改源码后需先重建运行库，开发依赖可安装到仓库之外。
 
-模型使用 glTF 2.0 二进制格式，纹理与几何随 GLB 内嵌。
+```shell
+esbuild viewer.js --bundle --minify --format=iife --target=es2020 --legal-comments=inline --outfile=viewer.bundle.js
+```
 
-## 操作
+开发版本使用 three@0.169.0 与 esbuild@0.24.2。若改动校舍或地形，请按[重建说明](../../MODEL.md)重新运行 Blender。bake_walk.py 从精细场景提取六种高精度树木并烘焙 3000 × 3600 的地面遮蔽图。地图使用 plan 机位的 4:5 正投影渲染，按以下命令用 Pillow 生成缩略图，然后重新打包。
 
-左键旋转、右键平移、滚轮缩放。触屏单指旋转，双指平移或缩放。底部可以直达八个视点。按 Home 回到全览，按 H 收起或展开界面。画布获得焦点后，方向键平移，A、D 旋转，加减号缩放。
+```shell
+python -c "from PIL import Image; Image.open('../../out/images/plan.jpg').resize((864,1080),Image.Resampling.LANCZOS).save('assets/map.jpg',quality=90,optimize=True)"
+```
 
-## 运行库
+## 各模块
 
-viewer.bundle.js 包含固定版本 Three.js r169、同发行版的 OrbitControls、GLTFLoader 与所需的 BufferGeometryUtils 代码。LICENSE-three.txt 为原始 MIT 许可，打包器将其完整写入 HTML。字体由操作系统提供。
+| 文件 | 用途 |
+| --- | --- |
+| [walk.js](walk.js) · [terrain.js](terrain.js) | 视线、惯性、触摸、地图、声音与基于 GLB 三角面的地表高度和墙面碰撞 |
+| [batching.js](batching.js) · [nature.js](nature.js) | 重复网格实例化，近景替换树冠、风动和地面遮蔽 |
+| [surfaces.js](surfaces.js) · [scenery.js](scenery.js) | 13 类程序表面、铺地接缝、玻璃、落叶与校外街景 |
+| [pond.js](pond.js) · [contact.js](contact.js) | 砚池平面反射、波纹和基于深度的局部环境遮蔽 |
+| [viewer.js](viewer.js) · [view.html.in](view.html.in) | 场景、光照、设备适配、操作界面和键盘事件 |
 
-界面模板是 view.html.in，交互与合批源文件分别是 viewer.js 和 batching.js。修改交互源文件后，开发时可用 three@0.169.0 和 esbuild@0.24.2 重新生成 bundle。
+高性能设备优先使用近景树、半浮点渲染和屏幕空间遮蔽。软件渲染、触屏设备和持续低帧率时降低开销。地图与脚步声无需联网。尊重系统的减少动态效果设置。
 
-    esbuild viewer.js --bundle --minify --format=iife --target=es2020 --legal-comments=inline --outfile=viewer.bundle.js
+## 验证
+
+在仓库根目录运行。地形测试依赖 Node.js 和可解析的 three 包。网页检查使用 Python Playwright 和 Chromium，也可让 SDZ_CHROME 指向本机 Chrome。它会临时启动只监听本机的 HTTP 服务，并在断网上下文中另测 ZIP 内的 HTML。
+
+```shell
+node src/viewer/test-terrain.mjs
+python src/viewer/test_walk.py
+```
+
+地形测试覆盖南门、过街廊、双桥上山、池岸和建筑边界。网页测试检查起点、移动、地图、池面、光照、鸟瞰和步行状态恢复。

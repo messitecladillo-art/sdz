@@ -143,8 +143,8 @@ def edge_rail(x, y0, count):
             rod((x,y,.415),(x,y,.946),.014,ivory,5)
     for j in range(count+1):
         y = y0 + j*length
-        box(x,y,.078,.29,.38,.054,'#656963')
-        box(x,y,.132,.13,.24,.061,'#858980')
+        box(x,y,.078,.32,.41,.054,'#343932')
+        box(x,y,.132,.15,.27,.061,'#51574F')
         rod((x,y,.19),(x,y,.99),.029,ivory,8)
         ball(x,y,1.00,.043,.043,.045,ivory,8)
 
@@ -178,6 +178,12 @@ def roadside():
     group('南门前场 · 路侧护栏与灯柱')
     edge_rail(-7.26,4.63,4)
     edge_rail(11.52,4.85,3)
+    # July 2021 oblique view shows grey stone spheres near the portable
+    # rail ends. The precise spacing is estimated, outside the walk-in line.
+    for x in (-10.89,-7.32):
+        cyl(x,15.69,.078,.263,.086,'#838379',20,.223)
+        cyl(x,15.69,.164,.185,.068,'#99988B',18,.16)
+        ball(x,15.69,.434,.267,.267,.267,'#A5A8A5',18)
     portable_barrier()
     # The dark ironwork and cream glass globe are visible to the left of the name wall.
     for x in (-14.50, -21.3):

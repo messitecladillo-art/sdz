@@ -237,7 +237,9 @@ def park():
         group('06 南苑｜'+nm)
         with at(x,y,.07):heritage.bridge()
         box(x,y-7.7,.023,4.13,5.88,.061,sand)
-    railing(bank[17:34]);railing(bank[52:76])
+    # detail.py continues the north-bank railing up to the west end of
+    # the east bridge. Resume it beyond the opposite post, clear of the deck.
+    railing(bank[17:30]);railing([(99.84,240.84)]+bank[56:76])
     group('06 南苑｜环池步道与花架')
     path(meander([(35,232),(64,231.8),(84,234),(116,233),(125,239),(122,271),(118,295),(106,315),(92,319),(73,315),(45,312),(27,317),(23,337)]),3.4,sand,.021,.046)
     with at(122.81,276.9,.08,6.9):heritage.pergola()

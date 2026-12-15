@@ -2,6 +2,8 @@
 
 ## 哪些地方能从资料里看见
 
+[分区核对与更新记录](COVERAGE.md)收录本轮照片、航拍时间点、落位判断和证据不足的部位。下表说明整校建模依据。
+
 | 区域 | 可以交叉核对的特征 | 仍需推定的部分 |
 | --- | --- | --- |
 | 校址与总图 | [旧址地图](https://map.gaode.com/place/B01FF00WKY)与[迁建报道](https://www.dy001.cn/2024/1019/204606.shtml)用于区分新民西路和练湖。结合 [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) 等公开影像，在局部网格上比对楼翼、运动场、道路和水体。 | 图面经过旋转和比例估计。比例以跑道、桥和相邻建筑交叉检查，未用经纬控制点测绘。 |
@@ -19,7 +21,7 @@
 - 局部坐标单位为米。在平面图上，x 向右、y 向下、z 为地面以上高度。Blender 坐标为 `(x - 150, 213 - y, z)`，WebGL 坐标为 `(x - 150, z, y - 213)`。画面上方指向校园北端，和地理正北有偏转。
 - 在 Blender 的大纲视图按片区查找，南门、教学区、北苑、东区、南区、总图、南苑及体育区可分别隐藏。集合 08 放相机、摄影棚地面与主光源，09 为可选的校外街景。09 在默认鸟瞰中关闭，出近景时脚本会启用渲染可见性。
 - [总图和水体](src/land.py)、[窗墙和连廊](src/buildings.py)、[南区](src/south.py)、[校门](src/gate.py)、[校门前场](src/forecourt.py)、[体育场](src/sports.py)、[古建](src/heritage.py)、[屋顶和场地细节](src/detail.py)、[树木](src/grove.py)、[岸石及水草](src/shore.py)、[车辆与灌木](src/props.py)均为独立模块。枝叶和车辆通过共享网格重复摆放。
-- 贴近地面的图可以看到石材颗粒、沥青、细浪与树叶透光。这些是 [Cycles 材质节点](src/finish.py)的效果，GLB 用普通 PBR 材质和轻量几何。浏览器端使用 Three.js、共享网格合批、动态视角与阴影贴图，和离线渲染有明显的光影差异。
+- 贴近地面的图可以看到石材颗粒、沥青、细浪与树叶透光。这些是 [Cycles 材质节点](src/finish.py)的效果，GLB 用普通 PBR 材质和轻量几何。浏览器端在 GLB 之上叠加程序材质、近景树木、动态光影和水面反射。离线渲染与实机截图分别标注。
 
 ## 重新生成与检查
 
@@ -31,6 +33,7 @@
 blender -b --factory-startup -t 14 --python-exit-code 1 -P src/build.py -- all ./out none
 blender -b --factory-startup -t 10 --python-exit-code 1 -P src/check.py -- ./out
 blender -b --factory-startup -t 14 --python-exit-code 1 -P src/build.py -- render ./out gate,lake,aerial,garden,court,field,gatearch,plan,ball,hall,dusk,south,bridge
+blender -b --factory-startup -t 12 --python-exit-code 1 -P src/bake_walk.py -- ./out/Danyang.blend ./src/viewer/assets
 python src/viewer/pack.py out/campus.glb out/Danyang.html
 python src/viewer/pack.py --index out/index.html
 ```
@@ -43,9 +46,9 @@ python src/viewer/pack.py --index out/index.html
 | --- | ---: | ---: |
 | 校园网格对象 | 1,295 | 1,295 |
 | 独立网格 | 144 | 144 |
-| 独立网格三角面 | 881,425 | 618,201 |
-| 按摆放展开的三角面 | 20,910,685 | 2,950,433 |
-| 预设相机 | 17 | 由查看器管理 8 个视点 |
+| 独立网格三角面 | 891,103 | 627,879 |
+| 按摆放展开的三角面 | 20,920,363 | 2,960,111 |
+| 预设相机 | 17 | 查看器提供 8 个鸟瞰机位和 14 个步行落脚点 |
 
 查看器源代码、打包及键盘操作见 [查看器说明](src/viewer/README.md)。[离线压缩包](Danyang-offline.zip)中的 HTML 已验证内嵌模型与仓库中的 GLB 逐字节一致。
 

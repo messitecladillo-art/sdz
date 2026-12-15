@@ -56,6 +56,9 @@ def pack(source, output, external=False):
     template = (HERE / "view.html.in").read_text(encoding="utf-8-sig")
     bundle = safe_script((HERE / "viewer.bundle.js").read_text(encoding="utf-8"))
     license_text = safe_script((HERE / "LICENSE-three.txt").read_text(encoding="utf-8"))
+    for asset, marker in [('canopy.bin', '@@CANOPY@@'), ('map.jpg', '@@MAP@@'), ('contact.jpg', '@@CONTACT@@')]:
+        payload = base64.b64encode((HERE / 'assets' / asset).read_bytes()).decode('ascii')
+        template = template.replace(marker, payload)
     before, after = template.split("@@MODEL@@")
     after = after.replace("@@LICENSE@@", license_text).replace("@@BUNDLE@@", bundle)
     if source and external:

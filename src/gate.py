@@ -123,10 +123,21 @@ def school_wall():
     panel_wall(cx,cy,0,w,d,h,PALE_STONE,6,4,17)
     block(cx,cy,-.015,w+.13,d+.13,.16,'#ABA99A')
     block(cx,cy,5.48,w+.07,d+.07,.065,'#C9C5B4')
-    for i in range(4):
-        xx=cx-w/2-.017;yy=-1.38+i*.76
-        block(xx,yy,1.10,.028,.73,1.88,'#656960')
-        block(xx-.017,yy,1.14,.016,.65,1.75,'@475854')
+    # B2, taken from the street on the east side: the glazing faces into the
+    # opening. The nearest fixed lights end on pale solid panels; the door leaf
+    # carries dark glass almost to the threshold. Keep the front inscription clear.
+    face=cx+w/2
+    left,right=-1.91,2.10
+    bottom,head=.15,3.68
+    block(face+.023,(left+right)/2,bottom,.043,right-left,head-bottom,'#363B39')
+    for ya,yb,sill,tint in [(-1.85,-1.06,.94,'@43514F'),(-1.00,-.04,.24,'@303F40'),
+                           (.025,.82,.96,'@4B5958'),(.88,2.04,.96,'@465451')]:
+        block(face+.05,(ya+yb)/2,sill,.020,yb-ya,head-.07-sill,tint)
+        if sill>.5:
+            block(face+.052,(ya+yb)/2,bottom+.06,.024,yb-ya,sill-bottom-.10,'#C9C9BC')
+            block(face+.068,(ya+yb)/2,sill-.06,.022,yb-ya,.041,'#868D85')
+        block(face+.070,(ya+yb)/2,2.77,.027,yb-ya,.049,'#474E49')
+    block(face+.075,-.15,1.05,.035,.027,.30,'#A5ABA0')
     # Roof connections remain recessed behind the wall: the dark slit is important in the photograph.
     for xx in (-10.68,-5.59):
         block(xx,-1.25,5.5,.64,1.23,1.05,'#918F80')

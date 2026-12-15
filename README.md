@@ -2,15 +2,36 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园外观三维复原
 
-[下载离线漫游包（约 8 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[正投影总图](images/plan.jpg)
+[下载离线漫游包（约 12 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[影像覆盖表](COVERAGE.md)　·　[正投影总图](images/plan.jpg)
 
 ![由东南向西北看旧校区。下方为新民西路，左侧是笔架山，右侧是运动场。](images/aerial.jpg)
 
 ## 从南门进校
 
-解压 **Danyang-offline.zip**，双击里面的 HTML。使用支持 WebGL 2 的浏览器即可，首次打开和之后浏览都可以断网。用左键拖动旋转，右键平移，滚轮缩放。按 Home 回到全览，按 H 隐藏或显示界面。
+解压 **Danyang-offline.zip**，双击里面的 HTML。使用支持 WebGL 2 的 Chrome 或 Edge，首次打开即可全程断网。默认站在新民西路，面朝南门。单击画面后，移动鼠标环视。也可以按住左键拖动，或用方向键转身。
 
-沿着八个视点看校门、牌坊、笔架山、砚池、教学区、运动场和国际部，也可以自己转动视角。若下载了整个仓库，可以再打开 [guide.html](guide.html)，点击总图上的 11 个编号，在各个近景之间切换。
+![第一人称实机截图，从新民西路看向校门](images/walk-gate.jpg)
+
+| 操作 | 键位 |
+| --- | --- |
+| 步行、跑步、跳跃 | W A S D、按住 Shift、空格 |
+| 释放鼠标 | Esc |
+| 打开地图，选择 14 处落脚点 | M 或左下角小地图。数字 1 至 9 和 0 直达前十处 |
+| 返回最近选择的落脚点、回南门 | R、Home |
+| 晴天与暮色、隐藏面板 | L、H |
+| 步行与鸟瞰互切 | F。回到步行时保留位置和朝向 |
+
+手机左下角摇杆控制行走，向外推到底可跑步，右侧滑动转向。轻触地图可换地点。右上角的声音按钮可以打开合成脚步声，默认静音。
+
+鸟瞰模式保留八个机位。左键旋转、右键平移、滚轮缩放。也可打开 [图文导览](guide.html) 查看 11 个离线渲染视角。
+
+| 砚池北岸 · 实时画面 | 校史陈列室 · 实时暮色 |
+| --- | --- |
+| ![双桥与石栏](images/walk-pond.jpg) | ![校史馆](images/walk-evening.jpg) |
+| 大成楼中庭 · 实时画面 | 学生食堂 · 实时画面 |
+| ![题名挑台](images/walk-court.jpg) | ![折返梯](images/walk-dining.jpg) |
+
+以下大图为 Blender Cycles 渲染。网页中可以沿路自由走动，光照、植被精度和远景会随设备变化。
 
 ![新民西路南门，圆形校徽、彩旗和红灯笼](images/gate.jpg)
 
@@ -32,6 +53,8 @@
 
 ## 复原依据与局限
 
+[逐区影像覆盖表](COVERAGE.md)列出 22 处地标及片区。其中 13 处能从多个角度核对，6 处只有局部依据，3 处缺可靠定位。新增对照依据包括南门东南侧照片、大成楼侧翼近景、食堂正面与运动会弯道俯拍。
+
 主要参考 2018 至 2021 年的校园影像，以公开地图和高处视角校对建筑轮廓、跑道及水面范围。校门彩旗和部分场地陈设来自不同拍摄日期。学生的方块版复原只用于核对相邻空间和视线，工程没有使用游戏素材。以上图片均由本仓库三维场景渲染。
 
 模型覆盖校园主要建筑的外观和室外空间。楼高、背立面、校史陈列室的具体落位、部分附楼用途、树木和小品存在估计。远处城区是单独的渲染衬景。没有逐间复原室内，也没有实测图纸或点云支持工程级定位。[查看各区域依据及复现方法](MODEL.md)
@@ -44,7 +67,7 @@
 | [campus.glb](campus.glb) | 轻量版，保留立面、铭文和完整场地，简化树叶、岸石和材质。可导入支持 glTF 2.0 的软件。 |
 | [Danyang-offline.zip](Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
 | [index.html](index.html) | 静态站点入口，同目录下放置 campus.glb。直接双击此分离版时，可把 GLB 拖入页面。 |
-| [guide.html](guide.html) · [images](images/) | 11 处实景机位导览、全校鸟瞰与正投影总图。 |
+| [guide.html](guide.html) · [images](images/) | 11 处渲染机位导览、全校鸟瞰与正投影总图。 |
 | [src](src/) | 生成脚本、复核脚本、查看器源码、打包器及 [Three.js 许可](src/viewer/LICENSE-three.txt)。 |
 
 ![从新民西路回望校门](images/dusk.jpg)
