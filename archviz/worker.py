@@ -461,6 +461,23 @@ def main():
         elif args.mode == "verify":
             config["verify_frames"] = config["south_preview_frames"][1::2]
     output.mkdir(parents=True, exist_ok=True)
+    # Keep resumes deterministic when a Drive folder still contains v1 frames.
+    # An explicit encode of existing frames remains independent of a Blender install.
+    revision = output / ".sdz-job"
+    job_id = config.get("job_id")
+    if job_id:
+        if revision.exists() and revision.read_text(encoding="utf-8").strip() != job_id:
+            raise ValueError("输出目录属于其他版本，请用新的 --output 目录，保留原有帧。")
+        if not revision.exists():
+            if any(next((output / mode).glob("f??????.png"), None) is not None
+                   for mode in ("preview", "verify", "still", "animation")):
+                raise ValueError("目录含无版本标记的旧帧，请使用新的 --output 目录以免混帧。")
+            if args.mode == "encode":
+                raise ValueError("尚未生成当前版本的动画帧，请先执行 --mode animation。")
+            # Multiple workers may attach to the same empty directory simultaneously.
+            with tempfile.NamedTemporaryFile(dir=output, delete=False, mode="w", encoding="utf-8") as stamp:
+                stamp.write(job_id + "\n")
+            os.replace(stamp.name, revision)
     if args.mode == "encode":
         if args.frames or args.rank or args.world_size != 1:
             p.error("合片读取完整帧序列，请省略 --frames 和分片参数")

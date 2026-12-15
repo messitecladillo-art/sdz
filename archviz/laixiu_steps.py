@@ -123,36 +123,6 @@ def _cross_guard(b,m,x,y0,y1,floor,west=False):
         b.tube((x,y,top-.01),(x,y,top+.133),.014,m['steel'],8)
 
 
-def _bulletin(b,m,y):
-    # The printed characters in the 2021 photo are unreadable. Retain only the
-    # three-colour printed layout, individual clipping frames, and mounting screws.
-    x,z=135.87,2.79
-    w,h=2.77,1.17
-    b.box(x,y+.025,z,w+.095,.052,h+.083,m['steel'])
-    b.box(x,y+.054,z,w+.028,.015,h+.027,m['dark'])
-    b.box(x,y+.070,z,w,.023,h,m['paper'])
-    front=y+.084
-    b.box(x,front,z+h*.376,w-.029,.006,h*.22,m['cyan'])
-    b.box(x,front,z-h*.401,w-.026,.006,h*.163,m['red'])
-    for i in range(6):
-        for j in range(4):
-            b.box(x-w*.43+i*.411,front+.002,z+.105-.049*j,
-                  .193+.018*((i+2*j)%4),.003,.008,m['dark' if j else 'cyan'])
-    for i in range(3):
-        b.box(x-w*.39+i*.79,front+.004,z+h*.379,.37,.003,.009,m['paper'])
-    for sx in (-1,1):
-        for sz in (-1,1):
-            ax,az=x+sx*(w/2+.017),z+sz*(h/2+.008)
-            b.tube((ax,front-.024,az),(ax,front+.007,az),.016,m['steel'],8)
-    # Small pale wayfinding plate slightly southwest of the main notice.
-    px,pz=133.56,2.00
-    b.box(px,y+.015,pz,.46,.026,.182,m['paper'])
-    for i in range(2):
-        b.box(px-.048,y+.031,pz+.022-i*.046,.195-i*.034,.008,.016,m['dark'])
-    b.add([(px+.088,y+.037,pz-.043),(px+.153,y+.037,pz),(px+.088,y+.037,pz+.043)],
-          [(0,2,1)],m['cyan'])
-
-
 def make(b,m):
     """Append the complete open-air staircase to a streetlife.Parts builder."""
     floor0,floor1=.12,4.07
@@ -197,7 +167,7 @@ def make(b,m):
     for y in (220.30,back_y0-.09):
         b.tube((top_w+.03,y,floor1),(top_w+.03,y,floor1+.95),.023,m['steel'],10)
         b.box(top_w+.03,y,floor1+.009,.100,.080,.018,m['steel'])
-    _bulletin(b,m,backboard+.232/2)
+    # Photo 14: continuous square tiles above the stone plinth.
     # Drain openings in the plinth side face, at paving level.
     for x in (122.44,125.50,129.00):
         y=225.943+.206/2+.032

@@ -70,8 +70,8 @@ def shoot(s,col):
     # number on each eye is the walking surface, not the camera elevation.
     routes=[
      ((116.28,399.58,.008),(119.16,398.21,.008),(123.3,370.7,5.46)),
-     ((122.87,248.68,.013),(122.75,250.87,.013),(97.65,245.83,1.43)),
-     ((146.93,247.45,.068),(145.61,244.65,.068),(132.1,221.8,8.34))]
+     ((122.87,248.68,.013),(122.75,250.87,.013),(97.65,245.96,.47)),
+     ((146.66,249.5,.068),(145.37,246.81,.068),(128.51,221.77,8.78))]
     def camera(title,eye,target,lens,stop):
         data=bpy.data.cameras.new(title);ob=bpy.data.objects.new(title,data);col.objects.link(ob)
         data.sensor_fit='HORIZONTAL';data.sensor_width=36;data.lens=lens;data.clip_start=.075;data.clip_end=1800
@@ -98,17 +98,19 @@ def shoot(s,col):
        ('来秀楼 · 按校庆图14核对正面',(117.5,233.02,.124),(116.95,221.4,6.04),28),
        ('大成楼 · 金字与挑台',(71.1,204.27,.121),(55.9,187.8,10.8),28),
        ('锁翠桥 · 北堤',(83.3,239.3,.013),(96.2,246.6,1.47),28),
-       ('山上读书长廊',(72.2,275.5,7.111),(53.5,275.5,8.54),50),
+       ('山上读书长廊',(72.2,275.5,7.111),(53.5,275.5,8.54),28),
        ('万里澄澈坊',(115.9,341.6,.124),(93.6,337,4.21),50),
        ('校史馆旧檐',(60.6,172.1,.068),(56.84,150.6,3.2),28),
        ('学生食堂',(106.3,119.35,.008),(89.1,119.7,5.5),28),
        ('体育场西侧钟楼',(199.2,174.1,.13),(139.3,154.7,9.71),50),
-       ('文昌楼候选 · 临水圆窗西翼',(61.6,237.1,.016),(74.3,225.8,11.9),28)]:
+       ('文昌楼 · 圆窗与玻璃雨棚',(128.8,266.2,.068),(151.4,253.1,9.5),28)]:
         camera('补充机位 · '+title,p,target,lens,3.5)
     import south_route
     south_route.shoot(s,camera)
     import chengda
     chengda.shoot(s,camera)
+    import views_v2
+    views_v2.install(s,col)
     s.frame_set(48)
 
 def checkpaths():
@@ -142,19 +144,21 @@ def main():
     laixiu.prepare(s)
     import south_route
     south_route.prepare(s)
+    import streetlife,pond_v2,hill_v2,campus_v2,south_v2
+    streetlife.joints(s)
+    for module in (pond_v2,hill_v2,campus_v2,south_v2):module.prepare(s)
     print('SDZ CLASSROOMS',classrooms.apply(s),flush=True)
     for ob in s.objects:
-        if '西端楼翼' in ob.name:
-            ob['校勘']='文昌楼候选定位。临水圆窗线索，待原校图校核。'
         if ob.type=='LIGHT' and ob.data.type=='AREA':
             ob.visible_transmission=False;ob.visible_glossy=False
     print('SDZ BOTANY',botany.apply(s),flush=True)
-    import streetlife
     streetlife.apply(s)
     laixiu.build(s)
     south_route.build(s)
     import chengda
     chengda.build(s)
+    for module in (pond_v2,hill_v2,campus_v2,south_v2):
+        print('SDZ MODULE',module.__name__,module.build(s),flush=True)
     for ob in s.objects:
         if 'classroom_block' in ob:ob['arch_no_bevel']=False;ob['sdz_bevel']=True
     look.finish(s);lighting(s,camcol);configure(s);shoot(s,camcol)

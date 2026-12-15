@@ -42,7 +42,7 @@ class Graph:
         return n.outputs[0]
 
 def master(role):
-    square=role=='蓝灰方砖';wall=role in ('水洗面砖','蓝灰方砖');road=role=='雨后柏油';paving=role=='青石铺装'
+    square=role=='釉面小方砖';wall=role in ('水洗面砖','釉面小方砖');road=role=='雨后柏油';paving=role=='青石铺装'
     stone=role=='池岸湖石';soil=role=='林地';wood=role=='旧木'
     nt=bpy.data.node_groups.new('材质库 · '+role,'ShaderNodeTree')
     for name,mode,tp in [('原色','INPUT','Color'),('颜色','OUTPUT','Color'),('粗糙度','OUTPUT','Float'),('法线','OUTPUT','Vector')]:
@@ -83,12 +83,14 @@ def master(role):
             uv=axes.outputs[0]
         else:uv=v
         br=q.node('TexBrick','小面砖' if wall else '错缝石板',-818,-1630);br.offset=0 if wall else .5
-        for k,val in [('Vector',uv),('Scale',1.),('Mortar Size',.0014 if wall else .0037),('Mortar Smooth',.72),('Brick Width',.098 if square else .095 if wall else .89),('Row Height',.098 if square else .045 if wall else .46)]:
+        for k,val in [('Vector',uv),('Scale',1.),('Mortar Size',.00272 if square else .0014 if wall else .0037),('Mortar Smooth',.35 if square else .72),('Brick Width',.093 if square else .095 if wall else .89),('Row Height',.093 if square else .045 if wall else .46)]:
             q.put(br,k,val)
         seam=br.outputs['Fac']
         if wall:seam=q.mul(seam,q.remap(q.math('ABSOLUTE',norm.outputs[2],0,-1110),.1,.78,1,0,-836),-370)
-        tint=q.mix(q.mul(seam,.31,678),tint,(.36,.343,.303,1),1120,'MULTIPLY')
-        h=q.add(q.mul(grain,.41,115),q.mul(seam,-.75,112),375)
+        tint=q.mix(q.mul(seam,.93 if square else .31,678),tint,(.36,.343,.303,1),1120,'MULTIPLY')
+        h=q.add(q.mul(grain,.41,115),q.mul(seam,-1.34 if square else -.75,112),375)
+        if square:
+            rough=q.mix(seam,q.remap(grain,.2,.8,.24,.386,526,'旧釉面'),(.723,.723,.723,1),925)
     if wood:
         fibres=q.noise(q.stretch(v,(3.,3.,25.)),4.1,3,.64,-1463,'木纹')
         tint=q.mix(1,tint,q.remap(fibres,.2,.82,.46,1.18,-1110),1120,'MULTIPLY')
@@ -108,7 +110,7 @@ def master(role):
         h=q.add(h,q.mul(pores,2.54,-776),695)
     if soil:
         tint=q.mix(1,tint,(.45,.59,.347,1),1120,'MULTIPLY');rough=q.remap(macro,.2,.8,.67,.95,1102)
-    normal=q.bump(h,.55 if stone else .32,.017 if stone else .00145 if wall else .007 if road else .005,x=1420)
+    normal=q.bump(h,.55 if stone else (.58 if square else .32),.017 if stone else .0024 if square else .00145 if wall else .007 if road else .005,x=1420)
     q.put(out,0,tint);q.put(out,1,rough);q.put(out,2,normal)
     return nt
 
@@ -118,16 +120,22 @@ def transparent(m,water=False):
     bs=q.node('BsdfPrincipled','砚池 · 折射' if water else '双面浮法玻璃',180,550)
     out=q.node('OutputMaterial','表面与介质',550,500)
     q.put(bs,'Transmission Weight',1.);q.put(bs,'Metallic',0.)
-    q.put(bs,'Base Color',(.90,.965,.89,1) if water else (.954,.99,1,1))
+    q.put(bs,'Base Color',(.834,.982,.94,1) if water else (.954,.99,1,1))
     q.put(bs,'IOR',1.333 if water else 1.52);q.put(out,'Surface',bs.outputs[0])
     pos=q.node('NewGeometry','位置',-1660,380).outputs['Position']
     if water:
-        ab=q.node('VolumeAbsorption','含泥藻水 · 1.18 / m',170,-295)
-        q.put(ab,'Density',1.18);q.put(ab,'Color',(.105,.38,.202,1));q.put(out,'Volume',ab.outputs[0])
+        ab=q.node('VolumeAbsorption','青碧池水 · 红光优先衰减',170,-295)
+        q.put(ab,'Density',1.48);q.put(ab,'Color',(.102,.828,.631,1))
+        mist=q.node('VolumeScatter','表层悬浮微粒',110,-584)
+        q.put(mist,'Color',(.463,.942,.812,1));q.put(mist,'Anisotropy',.14)
+        zz=q.node('SeparateXYZ','距水面的深度',-1120,-643);q.put(zz,0,pos)
+        q.put(mist,'Density',q.remap(zz.outputs[2],-1.59,-1.194,.46,1.42,-673,'上层乳光 · 每米'))
+        plus=q.node('AddShader','选择性吸收与微散射',390,-206)
+        q.put(plus,0,ab.outputs[0]);q.put(plus,1,mist.outputs[0]);q.put(out,'Volume',plus.outputs[0])
         a=q.noise(q.stretch(pos,(1.,2.7,1.),-1390),1.83,4,.54,-1020,'微风长波')
         b=q.noise(q.stretch(pos,(2.1,4.9,1.),-1390),4.71,2,.46,-1020,'毛细短波')
         n=q.bump(a,.255,.025,x=-570);n=q.bump(b,.157,.0039,n,-260)
-        q.put(bs,'Normal',n);q.put(bs,'Roughness',q.remap(b,.25,.7,.025,.072,-530))
+        q.put(bs,'Normal',n);q.put(bs,'Roughness',q.remap(b,.25,.7,.043,.103,-530))
         m['sdz_role']='pond'
     else:
         dirt=q.noise(q.stretch(pos,(1.62,1.62,.42),-1410),5.08,5,.68,-1010,'玻璃水渍')
@@ -147,7 +155,7 @@ def finish(scene):
       ('天然石材','D7D1C4 D6D2C8 C3BBA6 CBC1AD C7BDA8 CDC3AE C5BCA8 D0CBB9 D9D4C1 D7D0BC D3CDBA DDD6C2 A39E8E C9C5B4 CCC6B4 A5A8A5 B7BDB9 C6BDAB F7F4EA B1B8B9 CBD3D0 C3C8C8 899190 A8B2B2 E3DFD2 82856A AFA798 7D796C 777366 777266 827B6D')]:
         sets.update({k:role for k in keys.split()})
     lib={role:master(role) for role in sorted(set(sets.values()))}
-    square_tiles=master('蓝灰方砖')
+    square_tiles=master('釉面小方砖')
     for m in list(bpy.data.materials):
         k=m.name.lstrip('#').upper()
         if '@' in m.name or m.get('is_school_glass'):
@@ -164,6 +172,8 @@ def finish(scene):
         n.inputs[0].default_value=m.diffuse_color
         bs=q.node('BsdfPrincipled',role,0,430);out=q.node('OutputMaterial','',392,408)
         for i,s in enumerate(('Base Color','Roughness','Normal')):q.put(bs,s,n.outputs[i])
+        if m.get('sdz_square_tile'):
+            q.put(bs,'Coat Weight',.145);q.put(bs,'Coat Roughness',.291)
         q.put(out,'Surface',bs.outputs[0]);m['sdz_role']=role
     for o in list(scene.objects):
         if o.type=='MESH' and '临水叠石与岩隙' in o.name:

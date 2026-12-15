@@ -397,13 +397,99 @@ def chengda(a,s,j):
     finally:s.frame_set(initial)
     a.metrics['chengda_study']=metrics
 
+def photographic_revision(a,s,j):
+    objs=[o for o in s.objects if o.type=='MESH' and not o.hide_render]
+    def find(name):return next(o for o in objs if name in o.name)
+    def mats(o):return [m for m in o.data.materials if m]
+    def used(o):return {o.data.materials[p.material_index].name for p in o.data.polygons}
+    def count(o,name):
+        slots={i for i,m in enumerate(o.data.materials) if m and name in m.name}
+        return sum(p.material_index in slots for p in o.data.polygons)
+    pond=json.loads(s['pond_v2'])
+    hill=[o for o in objs if '棕榈须干与掌状叶' in o.name]
+    text=[o.get('inscription') for o in objs if len(o.data.polygons)>12 and o.get('inscription')]
+    data={'cloud_spans':{},'raft':{k:v for k,v in pond.items() if k.startswith('raft')},
+          'ashlars':pond['bank_ashlars'],'reeds':pond['bank_reed_clumps'],'palms':len(hill),
+          'campus':json.loads(s['sdz_campus_v2_metrics'])}
+    a.metrics['photo_revision']=data
+    # Test actual saved holes, independently of the builder. Take the longest
+    # edge of each coping top as its tangent and cast through both reveals.
+    for label,expected in [('卵石拱桥与双如意栏',12),('米色条石驳岸',312)]:
+        ob=find(label);me=ob.data;tree=raw_tree(ob);spans=clear=positive=0
+        slots={i for i,m in enumerate(me.materials) if m and 'agedcap' in m.name}
+        for face in me.polygons:
+            if face.material_index not in slots or face.normal.z<.89:continue
+            pts=[ob.matrix_world@me.vertices[i].co for i in face.vertices]
+            edge=max((p-q for p,q in zip(pts,pts[1:]+pts[:1])),key=lambda v:v.length)
+            side=Vector((-edge.y,edge.x,0)).normalized()
+            centre=sum(pts,Vector())*.25-Vector((0,0,.460))
+            spans+=1
+            for sign in (-1,1):
+                hit=tree.ray_cast(centre+edge*(.25*sign)-side*.147,side,.294)[0]
+                clear+=hit is None
+            positive+=tree.ray_cast(centre-side*.147,side,.294)[0] is not None
+        data['cloud_spans'][label]=dict(spans=spans,open_holes=clear,solid_centres=positive)
+        a.check(label+' physical openings',spans==expected and clear==expected*2 and positive==expected,data['cloud_spans'][label])
+    a.check('no inherited boulders or old east bridge',not any('临水叠石与岩隙' in o.name or o.name=='06 南苑｜环青桥' for o in objs))
+    a.check('five stone inscription meshes',all(t in text for t in ('丹阳市文物保护单位','环青桥','年代：','公布日期 1999年','丹阳市人民政府立')))
+    a.check('lotus pedestal carved faces',len(find('莲瓣须弥座').data.polygons)>250)
+    raft=find('青蓝网格植生浮岛')
+    a.check('planted floating bed',count(raft,'float')>=2500 and count(raft,'leaf')>18000 and count(raft,'reed')>15000)
+    a.check('life ring alternate colours',all(count(find('岸栏救生圈'),k)>15 for k in ('orange','tape')))
+    water=next(m for m in bpy.data.materials if m.get('sdz_role')=='pond' and m.users)
+    vol=output_node(water.node_tree,'ShaderNodeOutputMaterial').inputs['Volume']
+    scatter=incoming(vol,'ShaderNodeVolumeScatter')
+    a.check('additive pond media',bool(incoming(vol,'ShaderNodeAddShader') and incoming(vol,'ShaderNodeVolumeAbsorption') and scatter))
+    a.check('depth-varying scatter',bool(scatter and incoming(scatter.inputs['Density'],'ShaderNodeMapRange')))
+    for key in ('卵石拱桥与双如意栏','拼花卵石与亭基'):
+        o=find(key);m=next(m for m in mats(o) if m.get('sdz_finish')=='flower_pebble')
+        out=output_node(m.node_tree,'ShaderNodeOutputMaterial')
+        a.check('mosaic bump and displacement '+key,bool(m.displacement_method=='BOTH'
+            and incoming(out.inputs['Surface'],'ShaderNodeBump') and incoming(out.inputs['Displacement'],'ShaderNodeDisplacement')
+            and incoming(out.inputs['Surface'],'ShaderNodeTexVoronoi') and m.name in used(o)))
+    gallery=find('方柱金槽、榫架与绿格坐凳')
+    a.check('inlaid gallery posts',count(gallery,'山景 · slot')>=72 and count(gallery,'山景 · grille')>100)
+    a.check('terrazzo seats and corridor',all(any(m.get('sdz_finish')=='terrazzo' and m.name in used(o) for m in mats(o))
+        for o in [gallery,find('南廊与西侧开敞楼梯间'),find('教学内庭 · 草地白凳')]))
+    a.check('dark tiled roofs',sum('灰筒瓦与暗木椽' in o.name for o in objs)==3)
+    a.check('winged stone and red tile base',len(find('昂首张口、翼饰').data.polygons)>800 and count(find('暗红釉砖基座'),'山景 · brick')>=24)
+    a.check('palm skirts and trunk fibres',len(hill)==14 and all(count(o,'山景 · dry')>16 and count(o,'山景 · fiber')>16 for o in hill))
+    a.check('white stair guards and hill sign',sum('山径白石双横栏' in o.name for o in objs)>=4 and '笔架山' in text)
+    stair=find('横向大阶与石压顶');portal=find('银灰砖门架与跨路通廊')
+    a.check('uninterrupted stair cheek',not any(t in n for n in used(stair) for t in ('宣传红','橱窗蓝','海报纸'))
+            and count(stair,'米黄石材')>5)
+    for ob,part in ((stair,'银灰釉面'),(portal,'银灰釉面'),(find('南廊与西侧开敞楼梯间'),'暖白小方砖')):
+        tile=next(m for m in mats(ob) if part in m.name)
+        group=next(n.node_tree for n in tile.node_tree.nodes if n.type=='GROUP')
+        brick=next(n for n in group.nodes if n.type=='TEX_BRICK')
+        bs=next(n for n in tile.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+        w,h=[brick.inputs[k].default_value for k in ('Brick Width','Row Height')]
+        a.check('small glazed square tiles '+ob.name,.05<w<.11 and abs(w-h)<1.e-6 and tile.name in used(ob)
+                and bs.inputs['Coat Weight'].default_value>.10 and any(n.type=='BUMP' for n in group.nodes))
+    a.check('stainless top rail over portal',sum(13.378<v.co.z<13.466 and -225.05<v.co.y<-224.85 for v in portal.data.vertices)>220)
+    words=sorted((o.get('fire_stencil'),o['inscription']) for o in objs if 'fire_stencil' in o)
+    a.check('four road stencil meshes',''.join(ch for _,ch in words)=='消防通道')
+    tower=find('米灰横窗与屋顶透空');annex=find('白色平顶附楼')
+    a.check('9 upper storeys above two-storey base',tower['ribbon_storeys']+tower['podium_storeys']==11 and 39<tower.dimensions.z+8.15<43)
+    a.check('white annexe two levels and rooflights',annex['storeys']==2 and annex['rooflights']==4 and 9.5<annex['roof_m']<11)
+    for title in ['文昌楼','体育馆']:a.check('letters '+title,all(ch in text for ch in title))
+    wall=find('文昌楼西入口');tube=raw_tree(wall)
+    def hit(y,z):return tube.ray_cast((149.61-150,213-y,z),(1,0,0),.41)[0] is not None
+    a.check('open round reveal in tiled wall',not hit(252.25,13.81) and hit(253.69,13.77))
+    gym=find('体育馆南入口')
+    a.check('gym divided green glass and steps',count(gym,'湖绿镀膜玻璃')>=200 and count(gym,'褐红马赛克')>210)
+    a.check('courtyard six benches',count(find('教学内庭 · 草地白凳'),'乳白预制石凳')>=36)
+    a.check('reproducible reference cameras',len({o.get('detail_key') for o in s.objects if o.type=='CAMERA' and o.get('detail_key')})>=12)
+    a.check('chengda remains marked tentative','待确认' in s.get('成达楼定位说明',''))
+
+
 def main():
     audit=Audit()
     try:
         path=Path(__file__).resolve().with_name('job.json')
         job=json.loads(path.read_text(encoding='utf-8-sig'))
         scene=bpy.context.scene
-        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda):
+        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda,photographic_revision):
             audit.section=section.__name__;audit.sections[audit.section]=0
             try:section(audit,scene,job)
             except Exception as exc:audit.failed.append({'section':audit.section,'error':f'{type(exc).__name__}: {exc}'})

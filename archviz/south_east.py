@@ -295,18 +295,11 @@ def _podium(b,m):
         for k in range(12):
             f.box(b,-29.315,y-.415+k*.075,.55,.018,.024,.48,m['stone'])
         f.box(b,-28.94,y,.124,.79,1.37,.14,m['stone'])
-    # The photo shows a second, narrow strip of stair windows at the gable corner.
-    for level in range(10):
-        z=9.19+level*3.34
-        box(-26.165,-26.118,-8.11,-7.14,z,z+1.88,m['glass'])
-        box(-26.175,-26.155,-7.647,-7.613,z,z+1.88,m['dark'])
-        box(-26.176,-26.152,-8.12,-7.13,z+1.17,z+1.21,m['dark'])
-
-
 def make(b,m):
     """Fill one streetlife.Parts. No object is created by this geometry pass."""
     from streetlife import mat
     m=dict(m)
     m['earth']=mat('南院 · 绿岛树下土壤',(.092,.105,.049),0,.96)
     m['graphite']=mat('文昌苑 · 深灰铝板',(.083,.098,.106),.42,.34)
-    _gallery(b,m);_fence(b,m);_court(b,m);_lobby(b,m);_podium(b,m)
+    from south_v2 import corrected_lobby
+    _gallery(b,m);_fence(b,m);_court(b,m);corrected_lobby(b,m,_lobby);_podium(b,m)

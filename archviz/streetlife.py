@@ -84,7 +84,6 @@ def joints(scene):
     print('SDZ JOINTS',n,'asphalt faces and',count,'shore steps',flush=True)
 
 def apply(scene):
-    joints(scene)
     col=bpy.data.collections.new('11 雨后日常 · 车棚与街道家具');scene.collection.children.link(col)
     rng=random.Random(1024)
     def put(mesh,x=0,y=0,z=0,turn=0):
@@ -99,10 +98,10 @@ def apply(scene):
     red=mat('车尾红反光片',(.55,.018,.009),.21,.23)
     yellow=mat('磨损的硫化黄',(.64,.409,.037),0,.57)
     case=mat('展柜 @钢化玻璃',(.88,.93,.95))
-    silt=mat('砚池 · 淤泥与沉积物',(.026,.041,.018))
-    silt['sdz_surface']='青石铺装'
+    silt=mat('砚池 · 浅绿灰淤砂',(.238,.539,.421))
+    silt['sdz_surface']='天然石材'
     bed=Parts();bed.box(65.5,277.5,-1.608,120.95,94.95,.018,silt)
-    put(bed.mesh('砚池 · 褐绿池床'))
+    put(bed.mesh('砚池 · 浅灰绿池床'))
     board=Parts()
     for j in range(5):
         y=224.1+4.97*j

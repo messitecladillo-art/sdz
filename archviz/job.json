@@ -1,6 +1,6 @@
 {
-  "schema": "sdz.archviz.v1",
-  "job_id": "danyang-1640-v1",
+  "schema": "sdz.archviz.v2",
+  "job_id": "danyang-1640-v2",
   "blender_version": "4.3.2",
   "engine": "CYCLES",
   "device": "AUTO",

@@ -62,17 +62,17 @@ def make(b, m):
         b.add(vertices,faces,stone)
 
     # Ground-level arcade stays open. The stairwell needs holes in its slabs.
-    box(west,east,rear,front,.015,floors[0],stone)
+    box(west,east,rear,front,.015,floors[0],m['floor'])
     for j,z in enumerate(floors[1:],1):
         box(core_right-.28,east-.008,rear,front-.035,z-.24,z,ivory)
-        box(core_right-.28,east,rear+.015,front-.07,z,z+.015,stone)
+        box(core_right-.28,east,rear+.015,front-.07,z,z+.015,m['floor'])
         box(core_left-.02,core_right-.28,219.70,front,z-.24,z,ivory)
-        # Continuously visible fascia below the balcony guard; first course is blue.
-        box(gallery,east+.009,219.84,front,z-.29,z-.012,blue if j==1 else ivory)
+        # Continuously visible fascia below the balcony guard; all courses are warm white.
+        box(gallery,east+.009,219.84,front,z-.29,z-.012,ivory)
         # The south side of the exterior second-floor stair is its arrival opening.
         ranges = [(gallery,134.30),(137.80,east)] if j==1 else [(gallery,bridge_wall)]
         for lo,hi in ranges:
-            parapet(lo,hi,z,blue if j==1 else ivory)
+            parapet(lo,hi,z,ivory)
         rail(core_right+.03,gallery-.18,219.87,219.87,z+.012,1.04,True)
 
     # Pilasters have a narrow projection ahead of the wall and a transverse beam
@@ -84,15 +84,16 @@ def make(b, m):
         for z in floors[1:]:
             box(x-.216,x+.216,219.511,front+.015,z-.303,z+.032,ivory)
             box(x-.152,x+.152,rear,219.55,z-.37,z-.225,ivory)
-    box(core_right+.02,east,219.57,219.89,17.94,18.66,ivory)
-    box(core_right+.02,east,219.56,219.915,18.66,18.71,ivory)
-    rail(core_right+.09,bridge_wall-.06,219.73,219.73,18.71,.17)
+    # Stand the upper supports proud of the recessed infill and keep sky between them.
+    box(core_right+.02,east,219.37,219.515,17.94,18.48,ivory)
+    box(core_right+.02,east,219.34,219.53,18.48,18.54,ivory)
+    rail(core_right+.09,bridge_wall-.06,219.435,219.435,18.54,.17)
     bar_count = round((bridge_wall-core_right)/.26)
     for k in range(1,bar_count):
         x = core_right+(bridge_wall-core_right)*k/bar_count
-        box(x-.017,x+.017,219.704,219.744,18.71,18.88,ivory)
+        box(x-.017,x+.017,219.414,219.455,18.54,18.71,ivory)
     for x in [core_right+.17] + axes:
-        box(x-.116,x+.116,219.54,219.82,18.58,19.40,ivory)
+        box(x-.205,x+.205,219.54,220.023,18.58,19.40,ivory)
 
     # Closed bridge-end front wall in the two upper rows; the storey below is
     # recessed/open in photo 15. The deck is unobstructed at its eastern edge.

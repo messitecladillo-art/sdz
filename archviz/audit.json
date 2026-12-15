@@ -6,13 +6,14 @@
     "rendering": 52,
     "camera_cuts": 63,
     "light_and_post": 17,
-    "optical_materials": 57,
+    "optical_materials": 58,
     "finishes": 8,
     "openings": 2,
     "interiors": 5,
     "vegetation": 24,
     "south_cameras": 26,
-    "chengda": 11
+    "chengda": 11,
+    "photographic_revision": 32
   },
   "failed": [],
   "metrics": {
@@ -151,7 +152,7 @@
             ],
             "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
             "above_grade_m": 1.65,
-            "focus_distance_m": 25.382
+            "focus_distance_m": 25.394
           },
           {
             "f": 144,
@@ -164,7 +165,7 @@
             ],
             "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
             "above_grade_m": 1.65,
-            "focus_distance_m": 25.467
+            "focus_distance_m": 25.474
           },
           {
             "f": 192,
@@ -177,7 +178,7 @@
             ],
             "ground_surface": "06 南苑｜砚池 · 岸线与环山水道",
             "above_grade_m": 1.65,
-            "focus_distance_m": 25.602
+            "focus_distance_m": 25.604
           }
         ]
       },
@@ -189,39 +190,39 @@
             "lens_mm": 28.0,
             "f_stop": 3.5,
             "eye_xyz": [
-              -3.07,
-              -34.45,
+              -3.34,
+              -36.5,
               1.718
             ],
             "ground_surface": "05 总图｜南北主路与校前广场",
-            "above_grade_m": 1.65,
-            "focus_distance_m": 30.36
+            "above_grade_m": 1.637,
+            "focus_distance_m": 33.886
           },
           {
             "f": 240,
             "lens_mm": 28.0,
             "f_stop": 3.5,
             "eye_xyz": [
-              -3.723,
-              -33.065,
+              -3.978,
+              -35.169,
               1.718
             ],
             "ground_surface": "05 总图｜南北主路与校前广场",
             "above_grade_m": 1.65,
-            "focus_distance_m": 28.872
+            "focus_distance_m": 32.457
           },
           {
             "f": 288,
             "lens_mm": 28.0,
             "f_stop": 3.5,
             "eye_xyz": [
-              -4.39,
-              -31.65,
+              -4.63,
+              -33.81,
               1.718
             ],
             "ground_surface": "05 总图｜南北主路与校前广场",
             "above_grade_m": 1.65,
-            "focus_distance_m": 27.359
+            "focus_distance_m": 31.002
           }
         ]
       }
@@ -242,7 +243,7 @@
       "size": 7
     },
     "optics": {
-      "glass_materials": 53,
+      "glass_materials": 54,
       "water_materials": [
         "砚池 @375845"
       ]
@@ -250,12 +251,12 @@
     "finishes": {
       "material_counts": {
         "雨后柏油": 2,
-        "水洗面砖": 25,
+        "水洗面砖": 28,
         "青石铺装": 18,
-        "林地": 18,
-        "旧木": 29,
-        "池岸湖石": 54,
-        "天然石材": 27
+        "林地": 15,
+        "旧木": 22,
+        "池岸湖石": 32,
+        "天然石材": 32
       },
       "renderable_building_bevels": 33
     },
@@ -285,8 +286,8 @@
     "botany": {
       "rendered_leaf_graphs": 8,
       "leaf_materials": 7,
-      "prototype_points": 187231,
-      "fallen_leaf_points": 1201
+      "prototype_points": 187302,
+      "fallen_leaf_points": 1272
     },
     "south": [
       {
@@ -369,6 +370,82 @@
           1.65
         ]
       }
-    ]
-  }
+    ],
+    "photo_revision": {
+      "cloud_spans": {
+        "卵石拱桥与双如意栏": {
+          "spans": 12,
+          "open_holes": 24,
+          "solid_centres": 12
+        },
+        "米色条石驳岸": {
+          "spans": 312,
+          "open_holes": 624,
+          "solid_centres": 312
+        }
+      },
+      "raft": {
+        "raft_diameter_m": 5.88,
+        "raft_cells": 249,
+        "raft_plant_clumps": 213
+      },
+      "ashlars": 2579,
+      "reeds": 288,
+      "palms": 14,
+      "campus": {
+        "窗洞直径_m": 2.88,
+        "网架雨篷格": 32,
+        "原位体育馆南门幕墙列": 28,
+        "对称折返梯道": 4,
+        "每梯级数": 18,
+        "白色短石凳": 6,
+        "字形": "文昌楼爱国勤奋创新体育馆",
+        "构件面数": {
+          "文昌楼西入口 · 圆窗与空间网架雨篷": 2698,
+          "体育馆南入口 · 绿幕墙折返双梯": 8152,
+          "教学内庭 · 草地白凳与水磨石": 28284
+        },
+        "检查机位": {
+          "文昌楼西向圆窗": [
+            [
+              130.05,
+              257.92,
+              2.34
+            ],
+            [
+              149.98,
+              253.55,
+              8.68
+            ]
+          ],
+          "体育馆南面": [
+            [
+              277.31,
+              203.6,
+              2.68
+            ],
+            [
+              277.3,
+              185.6,
+              7.09
+            ]
+          ],
+          "教学小内庭": [
+            [
+              110.1,
+              114.96,
+              6.79
+            ],
+            [
+              118.1,
+              106.2,
+              1.66
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "job_id": "danyang-1640-v2",
+  "scene_sha256": "128b5f9cfb5e355a550835a9fdb233efd993009ba9b30c52ef074050a8926775"
 }

@@ -53,7 +53,7 @@ def prepare(s):
         # Image 15 has an uninterrupted view along the curb to the name pier.
         # Keep the cedar at the plaza edge, clear of that sightline.
         if abs(x-134.9)<.1 and abs(y-235.6)<.1:
-            ob.location.x-=6.4;ob.location.y-=2.1
+            ob.location.x-=9.3;ob.location.y-=2.1
     bpy.context.view_layer.update()
     print('SDZ LAIXIU stripped old frontal stair, fascia, frames and bridge',flush=True)
 
@@ -80,7 +80,7 @@ def palette():
     return m
 
 def entrance(b,m):
-    # Independent front plane, hung above a long sideways stair. The light-blue
+    # Independent front plane, hung above a long sideways stair. The silver
     # horizontal strip is far above the level of the first gallery.
     x=116.95;y=224.55
     b.box(x,y,6.562,5.10,1.136,12.90,m['blue'])
@@ -96,6 +96,11 @@ def entrance(b,m):
     for k in range(8):
         b.box(120.1+k*2.61,225.131,12.375,.018,.018,1.24,m['joint'])
     b.box(126.94,y,13.055,25.27,1.167,.082,m['ivory'])
+    for j in range(31):
+        x=114.52+j*.829
+        b.tube((x,224.948,13.081),(x,224.948,13.42),.019,m['steel'],10)
+        b.box(x,224.948,13.1,.083,.074,.018,m['steel'])
+    b.tube((114.49,224.948,13.42),(139.42,224.948,13.42),.032,m['steel'],12)
     # Round end column and rectangular secondary support to the lower entry canopy.
     b.tube((139,y,.065),(139,y,12.99),.554,m['base'],48)
     for i in range(15):
@@ -113,7 +118,7 @@ def entrance(b,m):
     # back behind the sign beam and a separate, open upper steel pergola.
     x0=140.70;x1=151.20;w=x1-x0;mid=(x0+x1)/2
     b.box(mid,219.27,7.54,w,5.63,.714,m['ivory'])
-    b.box(mid,222.098,7.99,w,.183,.95,m['black'])
+    b.box(mid,222.098,7.99,w,.183,.95,m['blue'])
     b.box(mid,222.206,7.502,w,.071,.063,m['steel'])
     for yy in (216.57,221.94):
         b.box(mid,yy,8.36,w,.208,.925,m['ivory'])
@@ -145,10 +150,16 @@ def entrance(b,m):
 
 def build(s):
     import laixiu_steps,laixiu_facade
-    col=bpy.data.collections.new('12 来秀楼 · 按融媒图14和15重建');s.collection.children.link(col)
+    col=bpy.data.collections.new('12 来秀楼 · 夕照立面与挑檐');s.collection.children.link(col)
     pal=palette()
+    for key,label,rgb in [('blue','银灰釉面小方砖',(.543,.565,.584)),
+                          ('ivory','暖白小方砖',(.786,.749,.661))]:
+        tile=pal[key]=mat('来秀楼 · '+label,rgb,0,.34)
+        tile['sdz_surface']='水洗面砖';tile['sdz_square_tile']=.093
+    pal['floor']=__import__('details_v2').terrazzo('来秀楼 · 走廊水磨石')
+    pal['steel']=mat('来秀楼 · 拉丝不锈钢细管',(.628,.654,.66),.865,.223)
     for label,fn in [('南廊与西侧开敞楼梯间',laixiu_facade.make),
-                     ('横向大阶与石压顶',laixiu_steps.make),('蓝砖门架与跨路通廊',entrance)]:
+                     ('横向大阶与石压顶',laixiu_steps.make),('银灰砖门架与跨路通廊',entrance)]:
         batch=Parts();fn(batch,pal)
         name='来秀楼 · '+label
         ob=bpy.data.objects.new(name,batch.mesh(name));col.objects.link(ob)
@@ -162,5 +173,5 @@ def build(s):
             ob.data=ob.data.copy();ob.data.materials.clear();ob.data.materials.append(pal['gold'])
             letters.append(ob.name)
     if len(letters)!=3:raise RuntimeError(letters)
-    s['laixiu_revision']='2021-10 校庆图 14/15。沿外墙分段上行，东圆柱、高挑梁、独立连廊。'
+    s['laixiu_revision']='实拍及校庆图 14/15。沿外墙分段上行，东圆柱、高挑梁、独立连廊。'
     print('SDZ LAIXIU completed',letters,flush=True)
