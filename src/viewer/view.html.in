@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#e2e4db">
+<title>江苏省丹阳高级中学 · 旧校区三维复原</title>
+<style>
+:root{color-scheme:light;--ink:#253c35;--muted:#53665d;--paper:rgba(247,248,240,.92);--line:rgba(55,77,62,.21);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#dce2d8;color:var(--ink);overflow:hidden}main,canvas{position:fixed;inset:0;width:100%;height:100%}canvas{display:block;outline:none;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}button{font:inherit;cursor:pointer}button:focus-visible,canvas:focus-visible{outline:2px solid #b68b44;outline-offset:3px}.top,.lower,.help,.toggle,.status{position:fixed;z-index:2}.top{top:max(30px,env(safe-area-inset-top));left:max(38px,env(safe-area-inset-left));pointer-events:none}.top::before{content:"";position:absolute;z-index:-1;inset:-35px -75px -25px -48px;background:radial-gradient(ellipse at 34% 26%,rgba(237,240,230,.95),rgba(237,240,230,.74) 46%,transparent 75%)}.top p{margin:0 0 7px;font-size:12px;letter-spacing:.19em;color:#40564c;font-weight:600}.top h1{margin:0;font-family:"STSong","Songti SC","SimSun",serif;font-size:clamp(23px,2.4vw,36px);line-height:1.25;font-weight:600;letter-spacing:.12em}.toggle{top:max(28px,env(safe-area-inset-top));right:max(30px,env(safe-area-inset-right));background:var(--paper);border:1px solid var(--line);border-radius:22px;display:flex;align-items:center;gap:7px;padding:9px 15px;color:var(--ink);box-shadow:0 4px 18px #263b2e0b;font-size:12px}.toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.45}.lower{bottom:max(30px,env(safe-area-inset-bottom));left:max(36px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px;max-width:calc(100% - 66px);padding:7px 8px 7px 15px;background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 7px 30px #293b3010}.lower .label{font-size:11px;letter-spacing:.11em;color:var(--muted);white-space:nowrap;padding-right:10px;border-right:1px solid var(--line)}nav{display:flex;gap:2px;overflow:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{outline-offset:-2px;border:0;border-radius:5px;background:transparent;color:var(--ink);padding:8px 12px;white-space:nowrap;font-size:13px}nav button:hover{background:#dfe6d9}nav button[aria-pressed=true]{background:#335346;color:#fff}.help{right:33px;bottom:36px;background:rgba(241,244,233,.85);border-radius:5px;color:#3e544a;padding:5px 8px;font-size:11px;letter-spacing:.04em;pointer-events:none}.status{left:50%;top:53%;transform:translate(-50%,-50%);background:var(--paper);padding:15px 21px;border:1px solid var(--line);border-radius:7px;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;max-width:min(520px,90vw);font-size:14px;box-shadow:0 5px 26px #23332912}.status button{border:1px solid var(--line);border-radius:4px;background:white;color:var(--ink);white-space:nowrap;padding:6px 9px}[hidden]{display:none!important}.collapsed .top,.collapsed .lower,.collapsed .help{display:none}
+@media(max-width:970px){.help{bottom:85px;right:26px}.lower{left:25px;bottom:24px}}@media(max-width:640px){.top{left:18px;top:21px}.top p{font-size:10px}.toggle{right:15px;top:18px;padding:8px 11px}.lower{left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));padding:6px;max-width:none;gap:0}.lower .label{display:none}nav{width:100%}nav button{flex:1;padding:9px 10px;font-size:12px}.help{right:14px;bottom:70px;font-size:10px}.status{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main aria-label="旧校区交互式三维模型"><canvas id="view" tabindex="0" aria-label="按住左键旋转，右键平移，滚轮缩放。键盘 A、D 旋转，方向键平移，加减号缩放，Home 回到全览。"></canvas></main>
+<header class="top"><p>江苏省丹阳高级中学</p><h1>旧校区三维复原</h1></header>
+<button type="button" class="toggle" id="toggle" aria-expanded="true" aria-controls="views"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 6V2.5H6m6 0h3.5V6m0 6v3.5H12m-6 0H2.5V12"/></svg><span>收起</span></button>
+<div class="lower" id="views"><span class="label">视点</span><nav id="locations" aria-label="校园视点"></nav></div>
+<div class="help" id="hint"></div>
+<div class="status" id="status" role="status" aria-live="polite"><span id="message">正在载入旧校区模型…</span><button type="button" id="choose" hidden>选择模型</button></div>
+<input type="file" id="file" accept=".glb,model/gltf-binary" aria-label="选择校园 GLB 模型" hidden>
+<script id="embedded-model" type="application/octet-stream">@@MODEL@@</script>
+<script id="three-license" type="text/plain">@@LICENSE@@</script>
+<script>@@BUNDLE@@</script>
+</body>
+</html>
