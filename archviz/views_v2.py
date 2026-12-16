@@ -10,7 +10,7 @@ sys.path.insert(0,str(ROOT))
 from settings import JOB,configure,compatible,gpu
 
 
-def views():
+def views(extra=True):
     import hill_v2
     v={
         'stele':('环青桥 · 碑与莲花座',(98.25,236.34,1.66),(98.77,240.24,1.026),35),
@@ -31,11 +31,19 @@ def views():
                    chengda,terrace_v3,chengda_class_v3):
         if set(v).intersection(module.VIEWS):raise RuntimeError('Duplicate preview name')
         v.update(module.VIEWS)
+    import extension_v4
+    if set(v).intersection(extension_v4.VIEWS):raise RuntimeError('Duplicate field view')
+    v.update(extension_v4.VIEWS)
+    if extra:
+        import finish_v4
+        if set(v).intersection(finish_v4.VIEWS):raise RuntimeError('Duplicate detail key')
+        v.update(finish_v4.VIEWS)
     return v
 
 
-def install(s,col):
-    for key,(name,xyz,aim,lens) in views().items():
+def install(s,col,entries=None):
+    if entries is None:entries=views(extra=False)
+    for key,(name,xyz,aim,lens) in entries.items():
         data=bpy.data.cameras.new(name);ob=bpy.data.objects.new('实景核对 · '+name,data);col.objects.link(ob)
         data.sensor_fit='HORIZONTAL';data.sensor_width=36.;data.lens=lens
         data.clip_start=.055;data.clip_end=1800
@@ -44,6 +52,15 @@ def install(s,col):
         ob.rotation_euler=ray.to_track_quat('-Z','Y').to_euler()
         data.dof.use_dof=True;data.dof.focus_distance=ray.length;data.dof.aperture_fstop=6.3
         ob['detail_key']=key
+        if xyz[0]>500:
+            data.clip_end=42.
+            roots=[r for r in s.objects if r.type=='EMPTY' and r.get('workbench_root')]
+            if roots:
+                anchor=min(roots,key=lambda r:(r.matrix_world.translation-ob.location).length)
+                if (anchor.matrix_world.translation-ob.location).length<36:
+                    ob.parent=anchor
+                    ob.matrix_parent_inverse=anchor.matrix_world.inverted()
+                    ob['registration']='独立工作台 · 跟随局部原点移动'
     bpy.context.view_layer.update()
 
 

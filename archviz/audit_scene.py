@@ -550,13 +550,77 @@ def field_revision(a,s,j):
     a.metrics['v3']['measured_m']=dict(xuesi=ramp,steps=stairs,entrance=thresholds,terrace=levels)
 
 
+def extension_revision(a,s,j):
+    # Measured on re-open, independent of builder state and source Python files.
+    inventory=json.loads(s['sdz_field_v4'])
+    modules='chengda_rooms dacheng wenchang dining gym service learning passages garden west_wings plaza woodland lanes chengda_extra library_side rear_yards corners side_stair water_lane inside_turn'.split()
+    required={name+'_v4' for name in modules}
+    a.check('all field modules',set(inventory)==required,sorted(inventory))
+    garage=next(o for o in s.objects if o.type=='EMPTY' and 'V4 后勤' in o.name)
+    lamps=[o for o in s.objects if o.type=='LIGHT' and o.parent==garage and not o.hide_render and o.data.energy>0]
+    a.check('garage lamps present',len(lamps)==12,len(lamps))
+    plates=[o for o in s.objects if o.type=='MESH' and any(n in o.name for n in ('周边城市衬景','总图｜场地与街廓','蓝底小场及球网'))]
+    obstructions=[]
+    for obj in plates:
+        tree=raw_tree(obj)
+        for lamp in lamps:
+            p=lamp.matrix_world.translation
+            if tree.ray_cast(p,(0,0,-1),2.3)[0] is not None:obstructions.append((obj.name,lamp.name))
+        del tree
+    a.check('clear from garage lights to parking strips',len(plates)>=3 and not obstructions,obstructions)
+    obs=[o for o in s.objects if o.type=='MESH' and not o.hide_render and o.get('revision_module')]
+    for name,record in inventory.items():
+        group=[o for o in obs if o['revision_module']==name]
+        totals=len(group),sum(len(o.data.polygons) for o in group)
+        a.check('built geometry '+name,totals==(record['meshes'],record['faces']) and totals[1]>500,totals)
+        a.check('materials and transforms '+name,all(o.data.materials and all(m for m in o.data.materials)
+                and all(math.isfinite(v) for row in o.matrix_world for v in row)
+                and abs(o.matrix_world.determinant())>1.e-9 for o in group))
+    text={o.get('inscription') for o in obs if len(o.data.polygons)>6}
+    for word in ['301','303','305','105','3F','4','ECOLOGICAL','胸藏文墨虚若谷 腹有诗书气自华','孔','子','许杏虎','智慧英语课程基地','Smart English Course Base','Like knows like']:
+        a.check('legible field sign '+word,word in text)
+    keys=json.loads(s['sdz_field_views'])
+    cameras={o['detail_key']:o for o in s.objects if o.type=='CAMERA' and 'detail_key' in o}
+    a.check('field coverage',len(keys)>=110 and len(cameras)==38+len(keys) and set(keys)<=set(cameras))
+    for k in keys:
+        o=cameras[k]
+        if o.matrix_world.translation.z<-40:
+            a.check('workbench sky and anchor '+k,o.matrix_world.translation.x>3800 and o.parent is not None
+                    and o.parent.get('workbench_root') and (o.matrix_world.translation-o.parent.matrix_world.translation).length<36,k)
+    close={}
+    # Check for near obstructions with raw-mesh ray queries, including the
+    # existing buildings behind the new work. No render-time data are changed.
+    meshes=[o for o in s.objects if o.type=='MESH' and not o.hide_render and o.visible_camera and o.data.polygons]
+    boxes=[]
+    for o in meshes:
+        pts=[o.matrix_world@Vector(p) for p in o.bound_box]
+        boxes.append((o,[(min(r)-.46,max(r)+.46) for r in zip(*pts)]))
+    for mesh,limits in boxes:
+        nearby=[k for k in keys if all(lo<=v<=hi for v,(lo,hi) in zip(cameras[k].matrix_world.translation,limits))]
+        if not nearby:continue
+        tree=raw_tree(mesh)
+        for k in nearby:
+            o=cameras[k];loc=o.matrix_world.translation
+            ray=o.matrix_world.to_quaternion()@Vector((0.,0.,-1.))
+            p,_,_,dist=tree.ray_cast(loc,ray,.39)
+            if p is not None:close[k]=(mesh.name,round(dist,3))
+        del tree
+    for k in keys:
+        o=cameras[k]
+        a.check('camera clearance '+k,k not in close and o.data.dof.focus_distance>.5 and o.data.clip_start<.1,close.get(k))
+    roots=[o for o in s.objects if o.type=='EMPTY' and o.get('unit_key')]
+    a.check('detached study roots',len(roots)>=18 and all(o.matrix_world.translation.z<-60 for o in roots),len(roots))
+    a.metrics['v4']=dict(modules=inventory,views=keys,detached_views=sorted(k for k in keys if cameras[k].matrix_world.translation.z<-40),
+                         camera_clearance_m=.39)
+
+
 def main():
     audit=Audit()
     try:
         path=Path(__file__).resolve().with_name('job.json')
         job=json.loads(path.read_text(encoding='utf-8-sig'))
         scene=bpy.context.scene
-        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda,photographic_revision,field_revision):
+        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda,photographic_revision,field_revision,extension_revision):
             audit.section=section.__name__;audit.sections[audit.section]=0
             try:section(audit,scene,job)
             except Exception as exc:audit.failed.append({'section':audit.section,'error':f'{type(exc).__name__}: {exc}'})

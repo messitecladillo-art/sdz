@@ -147,8 +147,9 @@ def main():
     import streetlife,pond_v2,hill_v2,campus_v2,south_v2
     import xuesi_v3,library_v3,rooms_v3,site_v3
     import arts_block,curve_v3,chengda,foyer_v3,terrace_v3,chengda_class_v3
+    import extension_v4
     stages=(pond_v2,hill_v2,campus_v2,south_v2,xuesi_v3,library_v3,rooms_v3,site_v3,
-            arts_block,curve_v3,chengda,foyer_v3,terrace_v3,chengda_class_v3)
+            arts_block,curve_v3,chengda,foyer_v3,terrace_v3,chengda_class_v3,extension_v4)
     streetlife.joints(s)
     for module in stages:module.prepare(s)
     print('SDZ CLASSROOMS',classrooms.apply(s),flush=True)
@@ -164,6 +165,8 @@ def main():
     for ob in s.objects:
         if 'classroom_block' in ob:ob['arch_no_bevel']=False;ob['sdz_bevel']=True
     look.finish(s);lighting(s,camcol);configure(s);shoot(s,camcol)
+    import finish_v4
+    finish_v4.install(s,camcol)
     bpy.ops.file.pack_all();checkpaths()
     for screen in bpy.data.screens:
         for area in screen.areas:

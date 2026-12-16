@@ -1,10 +1,18 @@
 # 江苏省丹阳高级中学 · 旧校区
 
-**新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园外观三维复原
+**新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园三维复原
 
-**雨后 16:40 · danyang-1640-v3 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明和 50 张实渲](archviz/README.md)
+**雨后 16:40 · danyang-1640-v4 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明](archviz/README.md)　·　[实拍机位索引](archviz/实拍机位.md)
 
-电影版请打开任务包里的 `campus_1640.blend`。本版根据成达楼门楣、科创中心浮雕和露台向两侧的视线，重建双柱正门、挑空大厅、双草坪和教室。球场边的音美展廊独立建模。楼层安排、报告厅内装和图书馆在底图上的位置仍有推定。
+电影版请解压任务包，用 Blender 4.3.2 打开 `campus_1640.blend`。主片、南门和成达楼三条路线各 12 秒。v4 新增 20 个建模模块，补入成达楼集备室与楼梯、大成楼内庭、文昌楼挑空门厅、食堂、体育馆和笔架山林间小径。12 张路线核对帧和 150 个静帧机位合计 162 张构图小样，详见[电影工程说明](archviz/README.md)。
+
+| 文昌楼西厅 | 蓝檐学生食堂 | 体育馆 |
+|---|---|---|
+| ![青花瓶与大台阶](archviz/previews/details/wenchang_steps.png) | ![彩色连排桌与吊扇](archviz/previews/details/dining_students.png) | ![舞台与分色看台](archviz/previews/details/gym_stage.png) |
+
+**查看独立单元**　照片能确认局部构造，但有些楼栋或楼层还缺定位依据。实验台、阅览角、折梯、高窗翼楼和棕榈小院等放在场外工作台，彼此距离仅为展示需要。按[机位索引](archviz/实拍机位.md)在 Blender 大纲视图搜索中文标题，选中“实景核对”相机后，将鼠标移至三维视图，按 Ctrl + 数字键盘 0。搜索“实拍单元”或“待定位”可以找到模型本身。
+
+**v3 复原记录**　此前依据成达楼门楣、科创中心浮雕和露台向两侧的视线，重建双柱正门、挑空大厅、双草坪和教室。球场边的音美展廊独立建模。楼层安排、报告厅内装和图书馆在底图上的位置仍有推定。
 
 ![成达楼 · 双柱与玻璃幕墙](archviz/previews/chengda_f000048.png)
 
@@ -14,7 +22,9 @@
 | 砚池 · 环青桥 | 孔子广场方向 · 学思桥 |
 | ![环青桥](archviz/previews/f000144.png) | ![学思桥](archviz/previews/details/xuesi.png) |
 
-下方离线漫游、GLB、根目录底模和正投影总图仍对应早期轻量版。
+## 早期轻量版与离线漫游
+
+下方离线漫游、GLB、根目录底模和正投影总图仍对应早期版本。v4 的室内细节和场外工作台仅在上方的电影任务包中提供。
 
 [下载离线漫游包（约 12 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[影像覆盖表](COVERAGE.md)　·　[正投影总图](images/plan.jpg)
 
@@ -85,4 +95,3 @@
 | [src](src/) | 生成脚本、复核脚本、查看器源码、打包器及 [Three.js 许可](src/viewer/LICENSE-three.txt)。 |
 
 ![从新民西路回望校门](images/dusk.jpg)
-
