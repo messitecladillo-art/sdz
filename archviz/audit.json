@@ -6,14 +6,15 @@
     "rendering": 52,
     "camera_cuts": 63,
     "light_and_post": 17,
-    "optical_materials": 58,
+    "optical_materials": 60,
     "finishes": 8,
     "openings": 2,
     "interiors": 5,
     "vegetation": 24,
     "south_cameras": 26,
-    "chengda": 11,
-    "photographic_revision": 32
+    "chengda": 20,
+    "photographic_revision": 32,
+    "field_revision": 30
   },
   "failed": [],
   "metrics": {
@@ -243,7 +244,7 @@
       "size": 7
     },
     "optics": {
-      "glass_materials": 54,
+      "glass_materials": 56,
       "water_materials": [
         "砚池 @375845"
       ]
@@ -251,14 +252,14 @@
     "finishes": {
       "material_counts": {
         "雨后柏油": 2,
-        "水洗面砖": 28,
-        "青石铺装": 18,
-        "林地": 15,
-        "旧木": 22,
-        "池岸湖石": 32,
-        "天然石材": 32
+        "水洗面砖": 34,
+        "青石铺装": 20,
+        "林地": 10,
+        "旧木": 30,
+        "池岸湖石": 30,
+        "天然石材": 39
       },
-      "renderable_building_bevels": 33
+      "renderable_building_bevels": 32
     },
     "openings": {
       "count_by_building": [
@@ -266,18 +267,18 @@
         140,
         150,
         60,
-        100,
+        88,
         90,
         90,
         90,
         150
       ],
-      "tested": 1020,
+      "tested": 1008,
       "failed": 0
     },
     "interior": {
-      "furnished_rooms": 256,
-      "area_lights": 256,
+      "furnished_rooms": 262,
+      "area_lights": 262,
       "tube_materials": 1,
       "area_spectrum": [
         "blackbody"
@@ -318,7 +319,7 @@
         ]
       },
       {
-        "shot": "S04 · 南苑 · 万里澄澈坊",
+        "shot": "S04 · 南苑 · 万理澄澈坊",
         "frame": 168,
         "height_m": [
           1.65,
@@ -336,7 +337,7 @@
         ]
       },
       {
-        "shot": "S06 · 国际部 · 课程基地",
+        "shot": "S06 · 濂溪楼 · 智慧英语课程基地",
         "frame": 264,
         "height_m": [
           1.65,
@@ -347,7 +348,7 @@
     ],
     "chengda_study": [
       {
-        "name": "C01 · 过街廊东端 · 楼址待核",
+        "name": "C01 · 成达楼 · 双柱正门",
         "above_grade_m": [
           1.65,
           1.65,
@@ -355,7 +356,7 @@
         ]
       },
       {
-        "name": "C02 · 原艺术楼 · 南面入口推演",
+        "name": "C02 · 科创中心 · 浮雕与挑空门厅",
         "above_grade_m": [
           1.65,
           1.65,
@@ -363,7 +364,7 @@
         ]
       },
       {
-        "name": "C03 · 成达楼 · 报告厅内景推演",
+        "name": "C03 · 成达楼 · 四层连廊与草坪",
         "above_grade_m": [
           1.65,
           1.65,
@@ -373,15 +374,17 @@
     ],
     "photo_revision": {
       "cloud_spans": {
-        "卵石拱桥与双如意栏": {
+        "卵石拱桥与长圆孔栏": {
           "spans": 12,
-          "open_holes": 24,
-          "solid_centres": 12
+          "clear_probe_rays": 24,
+          "solid_centres": 0,
+          "apertures": 12
         },
         "米色条石驳岸": {
           "spans": 312,
-          "open_holes": 624,
-          "solid_centres": 312
+          "clear_probe_rays": 624,
+          "solid_centres": 184,
+          "apertures": 496
         }
       },
       "raft": {
@@ -389,7 +392,7 @@
         "raft_cells": 249,
         "raft_plant_clumps": 213
       },
-      "ashlars": 2579,
+      "ashlars": 2564,
       "reeds": 288,
       "palms": 14,
       "campus": {
@@ -398,12 +401,10 @@
         "原位体育馆南门幕墙列": 28,
         "对称折返梯道": 4,
         "每梯级数": 18,
-        "白色短石凳": 6,
         "字形": "文昌楼爱国勤奋创新体育馆",
         "构件面数": {
           "文昌楼西入口 · 圆窗与空间网架雨篷": 2698,
-          "体育馆南入口 · 绿幕墙折返双梯": 8152,
-          "教学内庭 · 草地白凳与水磨石": 28284
+          "体育馆南入口 · 绿幕墙折返双梯": 8152
         },
         "检查机位": {
           "文昌楼西向圆窗": [
@@ -429,23 +430,169 @@
               185.6,
               7.09
             ]
-          ],
-          "教学小内庭": [
-            [
-              110.1,
-              114.96,
-              6.79
-            ],
-            [
-              118.1,
-              106.2,
-              1.66
-            ]
           ]
         }
       }
+    },
+    "details": [
+      "art_glazing",
+      "art_music",
+      "art_north",
+      "art_studies",
+      "art_wall",
+      "backboard",
+      "beast",
+      "canopy",
+      "canteen",
+      "chengda_cabinets",
+      "chengda_countdown",
+      "chengda_desks",
+      "chengda_timber",
+      "court",
+      "curve",
+      "gallery",
+      "gate",
+      "grandstand",
+      "gym",
+      "laixiu_class",
+      "laixiu_gallery",
+      "laixiu_landing",
+      "laixiu_rear",
+      "library",
+      "library_entry",
+      "pond",
+      "sign",
+      "stele",
+      "steps",
+      "stone",
+      "sunken",
+      "theatre",
+      "tiles",
+      "trackside",
+      "truss",
+      "wenchang",
+      "xuesi",
+      "xuesi_name"
+    ],
+    "v3": {
+      "library_v3_metrics": {
+        "依据": [
+          "P257",
+          "P207"
+        ],
+        "位置": "钟楼南侧，推定",
+        "主体南侧窗洞": 16,
+        "弧形门垛": 2,
+        "门厅开间": 2,
+        "每开间玻璃分格": 5,
+        "雨棚分格": 8
+      },
+      "rooms_v3": {
+        "floor": 3,
+        "rooms": 7,
+        "desks": 245,
+        "doors": 7,
+        "windows": 7,
+        "fans": 14,
+        "boards": 7,
+        "lamps": 10,
+        "stair_flights": 8,
+        "rear_boards": 5,
+        "removed_detail_vertices": 1868
+      },
+      "art_v3": {
+        "origin": [
+          190.42756237797215,
+          295.1617535322334,
+          0.704
+        ],
+        "angle": 8.5,
+        "doors": 6,
+        "music_desks": 6,
+        "signs": 15,
+        "frames": 58,
+        "vertices": 14670
+      },
+      "site_v3_built": {
+        "_west": 1260,
+        "_stand": 8637,
+        "_canopy": 2118,
+        "_racks": 12012,
+        "_border": 7002,
+        "_minigoals": 2044,
+        "_paint": 436,
+        "_entrance": 854,
+        "篮球架": 14,
+        "东西练习门": 4,
+        "旗座中心": [
+          239.02,
+          171.05
+        ],
+        "看台层数": 8,
+        "网架下弦节点": 28,
+        "幕墙开间": 16,
+        "替换旧方柱": 4
+      },
+      "terrace_v3": {
+        "_floor": 3732,
+        "_vents": 624,
+        "_outer": 1416,
+        "_gallery": 4476,
+        "_services": 2200,
+        "_pots": 4038,
+        "_banners": 834,
+        "标语网格": 58
+      },
+      "chengda_class_v3": {
+        "floor": 4,
+        "rooms": 2,
+        "seats": 64,
+        "inverted_chairs": 27,
+        "doors": 4,
+        "glazing": 4,
+        "removed_vertices": 520,
+        "cut_pieces": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "locker_bins": 32,
+        "ceiling_fans": 4,
+        "countdown": "013",
+        "other_reference": "038"
+      },
+      "measured_m": {
+        "xuesi": [
+          0.1812,
+          0.8832,
+          1.0947,
+          0.9884,
+          0.0974,
+          -0.537
+        ],
+        "steps": [
+          -0.533,
+          -0.413,
+          -0.293,
+          -0.173,
+          -0.053,
+          0.067
+        ],
+        "entrance": [
+          0.7046,
+          0.5456,
+          0.3866,
+          0.2276
+        ],
+        "terrace": [
+          11.1,
+          11.196,
+          11.1
+        ]
+      }
     }
   },
-  "job_id": "danyang-1640-v2",
-  "scene_sha256": "128b5f9cfb5e355a550835a9fdb233efd993009ba9b30c52ef074050a8926775"
+  "job_id": "danyang-1640-v3",
+  "scene_sha256": "8fb3c8af968c254c514b07420d0da6f126c8012bf9e49982d9bc2133bfa70074"
 }

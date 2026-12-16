@@ -99,7 +99,7 @@ def shoot(s,col):
        ('大成楼 · 金字与挑台',(71.1,204.27,.121),(55.9,187.8,10.8),28),
        ('锁翠桥 · 北堤',(83.3,239.3,.013),(96.2,246.6,1.47),28),
        ('山上读书长廊',(72.2,275.5,7.111),(53.5,275.5,8.54),28),
-       ('万里澄澈坊',(115.9,341.6,.124),(93.6,337,4.21),50),
+       ('万理澄澈坊',(115.9,341.6,.124),(93.6,337,4.21),50),
        ('校史馆旧檐',(60.6,172.1,.068),(56.84,150.6,3.2),28),
        ('学生食堂',(106.3,119.35,.008),(89.1,119.7,5.5),28),
        ('体育场西侧钟楼',(199.2,174.1,.13),(139.3,154.7,9.71),50),
@@ -139,14 +139,18 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True,relative_remap=False)
     camcol=bpy.data.collections.new('10 光学 · 16时40分');s.collection.children.link(camcol)
     s['sdz_build']=JOB['job_id'];s['scale_note']='1 unit = 1 m. Image-derived exterior layout; not a cadastral survey.'
-    s['bridge_note']='来秀双桥：东环青，西锁翠。学思桥为提案用名，未作旧校区第三座桥。'
+    s['bridge_note']='北岸东环青、西锁翠。南向牌坊为学思桥，题名见 P012，方位据 P072、P079、P083。'
     import laixiu
     laixiu.prepare(s)
     import south_route
     south_route.prepare(s)
     import streetlife,pond_v2,hill_v2,campus_v2,south_v2
+    import xuesi_v3,library_v3,rooms_v3,site_v3
+    import arts_block,curve_v3,chengda,foyer_v3,terrace_v3,chengda_class_v3
+    stages=(pond_v2,hill_v2,campus_v2,south_v2,xuesi_v3,library_v3,rooms_v3,site_v3,
+            arts_block,curve_v3,chengda,foyer_v3,terrace_v3,chengda_class_v3)
     streetlife.joints(s)
-    for module in (pond_v2,hill_v2,campus_v2,south_v2):module.prepare(s)
+    for module in stages:module.prepare(s)
     print('SDZ CLASSROOMS',classrooms.apply(s),flush=True)
     for ob in s.objects:
         if ob.type=='LIGHT' and ob.data.type=='AREA':
@@ -155,9 +159,7 @@ def main():
     streetlife.apply(s)
     laixiu.build(s)
     south_route.build(s)
-    import chengda
-    chengda.build(s)
-    for module in (pond_v2,hill_v2,campus_v2,south_v2):
+    for module in stages:
         print('SDZ MODULE',module.__name__,module.build(s),flush=True)
     for ob in s.objects:
         if 'classroom_block' in ob:ob['arch_no_bevel']=False;ob['sdz_bevel']=True

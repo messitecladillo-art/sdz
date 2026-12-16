@@ -1,6 +1,6 @@
 """影片补证：文昌楼西向门厅、体育馆南向蓝场入口及教学楼小内庭。
 
-除图像可以定位的建筑外，内庭的具体院号和凳距均按旧模型中相符的绿地推定。
+内庭原有花坛在此清除，楼上草坪按成达楼照片在 terrace_v3 建设。
 设计坐标为校园东、南、上（米）。不替换教学楼的教室、窗洞、家具统计或楼层。
 """
 import json
@@ -10,7 +10,6 @@ from math import atan2, cos, hypot, pi, sin
 VIEWS = {
     '文昌楼西向圆窗': ((130.05, 257.92, 2.34), (149.98, 253.55, 8.68)),
     '体育馆南面': ((277.31, 203.60, 2.68), (277.3, 185.6, 7.09)),
-    '教学小内庭': ((110.1, 114.96, 6.79), (118.1, 106.2, 1.66)),
 }
 GLYPHS = '文昌楼爱国勤奋创新体育馆'
 
@@ -82,13 +81,11 @@ def prepare(s):
     picked=[i for ids,lo,hi in _src_parts(me) if old_front(lo,hi) for i in ids]
     if not picked:raise ValueError('体育馆原南侧假窗和遮板未找到')
     erase(gym,picked);removed['体育馆南面']=len(picked)
-    # A level open lawn is visible in the footage. Select only the western of two
-    # existing planted courts, keeping the neighboring court and surrounding teaching blocks.
+    # The two raised lawns share a solid occupied base, clear both old planters.
     garden=owner('操场树带与庭园')
     picked=[]
     for ids,lo,hi in _src_parts(garden.data):
-        if (abs((lo[0]+hi[0])/2-119)<.015 and abs((lo[1]+hi[1])/2-108)<.015
-                and 12.64<hi[0]-lo[0]<13.03 and hi[2]<.32):
+        if 107<(lo[0]+hi[0])/2<139 and 100.1<(lo[1]+hi[1])/2<115.6 and hi[2]<.32:
             picked.extend(ids)
     if picked:erase(garden,picked)
     removed['内庭花池']=len(picked)
@@ -100,7 +97,7 @@ def prepare(s):
         if 264<x<289 and 188.3<y<196:
             o.location.x=(258.7 if x<277.3 else 295.72)-150
             if x>283:o.location.y-=4.6
-        if 112.4<x<125.6 and 101.45<y<114.55:
+        if 107<x<139 and 100.04<y<115.63:
             trees.append(o.name);bpy.data.objects.remove(o,do_unlink=True)
     # Keep each original planting collar under its trunk. The clip shows
     # uninterrupted blue paving in front of the glass, with lights to the side.
@@ -147,14 +144,8 @@ def _materials():
         bs.inputs['Transmission Weight'].default_value=weight;bs.inputs['IOR'].default_value=1.47
         bs.inputs['Coat Weight'].default_value=.4
     setmat('lobby','下层大厅灰白',(.47,.48,.43),0,.65)
-    setmat('lawn','教学内庭短绒草皮',(.172,.352,.037),0,.90)
-    m['lawn']['sdz_surface']='林地'
-    setmat('sprout','庭院新草',(.198,.361,.062),0,.81)
-    setmat('sprout2','庭院矮草',(.111,.268,.042),0,.82)
     setmat('blue','体育馆前蓝色铺地',(.046,.271,.392),0,.68)
     m['walk']=terrazzo('教学中庭 · 原色细石水磨石')
-    setmat('bench','乳白预制石凳',(.70,.70,.61),.02,.49)
-    setmat('foot','内庭石凳底座',(.32,.36,.31),0,.63)
     return m
 
 
@@ -327,42 +318,6 @@ def _gym(b,m):
         for j in range(9):b.box(x-.375+j*.094,cy+.342,.83,.016,.012,.441,m['silver'])
 
 
-def _inner_court(b,m):
-    # An existing bounded planted court, inside the teaching wings. The exact court
-    # number was not labelled in the clip; leave the tiled Da Cheng forecourt intact.
-    x0,x1,y0,y1=109.56,125.29,100.28,115.52
-    b.box((x0+x1)/2,(y0+y1)/2,.116,x1-x0,y1-y0,.073,m['walk'])
-    a,c=x0+1.40,x1-1.38;d,e=y0+1.33,y1-1.38
-    b.box((a+c)/2,(d+e)/2,.160,c-a,e-d,.018,m['lawn'])
-    from random import Random
-    rng=Random(1186)
-    for i in range(9300):
-        x=rng.uniform(a+.02,c-.02);y=rng.uniform(d+.02,e-.02)
-        for j in range(3):
-            theta=rng.random()*6.283;dx=.009*cos(theta);dy=.009*sin(theta)
-            b.add([(x-dx,y-dy,.168),(x+dx,y+dy,.168),(x-dy*1.8,y+dx*1.8,rng.uniform(.183,.216))],
-                  [(0,1,2)],m['sprout' if (i+j)%3 else 'sprout2'])
-    for sign in (-1,1):
-        x=a-.012 if sign<0 else c+.012
-        b.box(x,(d+e)/2,.164,.024,e-d+.034,.012,m['band'])
-        y=d-.012 if sign<0 else e+.012
-        b.box((a+c)/2,y,.164,c-a,.024,.012,m['band'])
-    for i in range(1,12):
-        x=x0+(x1-x0)*i/12
-        for y,h in ((y0,(d-y0)),(e,y1-e)):
-            b.box(x,y+h/2,.153,.009,h,.003,m['band'])
-    for i in range(1,10):
-        y=y0+(y1-y0)*i/10
-        for x,w in ((x0,a-x0),(c,x1-c)):
-            b.box(x+w/2,y,.153,w,.009,.003,m['band'])
-    for row in range(2):
-        for col in range(3):
-            x=a+2.11+col*4.16;y=d+2.79+row*6.14
-            b.box(x,y,.34,.52,.42,.34,m['foot'])
-            b.box(x,y,.555,.84,.69,.115,m['bench'])
-            b.box(x,y,.627,.87,.72,.033,m['bench'])
-
-
 def build(s):
     if s.get('sdz_campus_v2_built'):return
     import bpy
@@ -371,14 +326,9 @@ def build(s):
     if not s.get('sdz_campus_v2_prepared'):raise RuntimeError('请先调用 campus_v2.prepare(scene)')
     col=bpy.data.collections.new('16 视频校勘 · 文昌楼体育馆教学内庭');s.collection.children.link(col)
     m=_materials()
-    sky=bpy.data.lights.new('教学内庭 · 墙面反射天光','AREA')
-    sky.energy=3100;sky.size=15.2;sky.color=(.94,.975,1.)
-    fill=bpy.data.objects.new(sky.name,sky);col.objects.link(fill)
-    fill.location=(117.31-150,213-107.6,10.3)
-    fill.visible_glossy=False;fill.visible_transmission=False
     counts={}
     for name,fn in [('文昌楼西入口 · 圆窗与空间网架雨篷',_wings),
-                    ('体育馆南入口 · 绿幕墙折返双梯',_gym),('教学内庭 · 草地白凳与水磨石',_inner_court)]:
+                    ('体育馆南入口 · 绿幕墙折返双梯',_gym)]:
         batch=Parts();fn(batch,m);mesh=batch.mesh(name)
         obj=bpy.data.objects.new(name,mesh);col.objects.link(obj)
         obj.location=(-150,213,0);obj['视频校勘']=True;obj['sdz_bevel']=False
@@ -392,7 +342,7 @@ def build(s):
         inscription(col,ch,(269.1+i*8.20,184.296,14.24),1.66,1.42,m['rim'],normal=(0,1,0))
     s['sdz_campus_v2_built']=True
     s['sdz_campus_v2_metrics']=json.dumps({'窗洞直径_m':2.88,'网架雨篷格':32,
-        '原位体育馆南门幕墙列':28,'对称折返梯道':4,'每梯级数':18,'白色短石凳':6,'字形':GLYPHS,
+        '原位体育馆南门幕墙列':28,'对称折返梯道':4,'每梯级数':18,'字形':GLYPHS,
         '构件面数':counts,'检查机位':VIEWS},ensure_ascii=False)
-    s['sdz_campus_v2_evidence']='文昌楼据短片2.78秒、A11、W01；体育馆5.52/15.5秒、场南蓝铺地；内庭11.86秒，确切院号和凳距推定。'
+    s['sdz_campus_v2_evidence']='文昌楼据短片2.78秒、A11、W01；体育馆5.52/15.5秒、场南蓝铺地；草地改由成达楼露台单独构建。'
     print('SDZ CAMPUS V2',s['sdz_campus_v2_metrics'],flush=True)

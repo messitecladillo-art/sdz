@@ -1,6 +1,6 @@
 """南门西庭，依据市融媒 2021 图25、图集_牌坊和带米网格的校舍航图。
 园门和圆台的竖向尺寸、树荫下的种植边界为外观推定。保留已有孔子像、
-万里澄澈坊、石狮、停车位和过桥，不在树冠遮挡处补造建筑。
+万理澄澈坊、石狮、停车位和过桥，不在树冠遮挡处补造建筑。
 """
 from math import cos, sin, pi, hypot, atan2, radians
 from random import Random
@@ -112,32 +112,6 @@ def garden_and_paving(b,m):
             b.tube((ax,ay,z+.0028),(bx,by,z+.0028),.002,m['rim'],5)
 
 
-def bridge_landing(b,m):
-    # Register against the original straight footbridge axis at x91. Only the
-    # visible D-shaped paving footprint is asserted. No pond, pavilion or raised
-    # monument is inferred from its light patch on the aerial image.
-    x,y,r=90.70,317.65,6.08
-    # Apron meets the original +0.17 m bridge walking surface along its north edge.
-    steps=40
-    ring=[(x+r*cos(i*pi/steps),y+r*sin(i*pi/steps)) for i in range(steps+1)]
-    extrude(b,ring,.015,.171,m['edge'])
-    for j in range(20):
-        a0=pi*j/20+.0008;a1=pi*(j+1)/20-.0008
-        ring_sector(b,x,y,5.66,r,a0,a1,.177,.012,m['pale2'],3)
-    for j in range(12):
-        a0=pi*j/12+.0007;a1=pi*(j+1)/12-.0007
-        ring_sector(b,x,y,1.98,5.65,a0,a1,.1755,.009,m['pale'],5)
-        ring_sector(b,x,y,0,1.972,a0,a1,.1755,.009,m['pale2'],5)
-    # A taper leads from the round pad into the existing paved plaza.
-    corners=[(89.30,323.42),(92.10,323.42),(94.54,330.55),(91.51,330.55)]
-    extrude(b,corners,.024,.154,m['pale2'])
-    p=(90.70,323.55);q=(93.03,330.45);dx,dy=q[0]-p[0],q[1]-p[1]
-    length=hypot(dx,dy)
-    for j in range(1,9):
-        f=j/9
-        b.box(p[0]+dx*f,p[1]+dy*f,.155,2.82,.014,.006,m['edge'],atan2(dy,dx)-pi/2)
-
-
 def cycad(b,m,u,v,size,seed):
     rng=Random(seed);x,y,_=xyz(u,v,0);ground=.14
     # Brown-glazed tapered ceramic tubs and flared rim; an exposed inner lip
@@ -236,6 +210,6 @@ def make(b,m):
     for k in ('grass','litter'):m[k]['sdz_surface']='林地'
     frame(b,m)
     garden_and_paving(b,m)
-    bridge_landing(b,m)
+    # The stepped landing is built with the bridge in xuesi_v3.
     for n,s in enumerate((-1,1)):cycad(b,m,.11,5.09*s,1.,130+n)
     border_planting(b,m)

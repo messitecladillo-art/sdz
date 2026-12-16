@@ -2,15 +2,19 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园外观三维复原
 
-**雨后 16:40 · danyang-1640-v2 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明和 24 张实渲](archviz/README.md)
+**雨后 16:40 · danyang-1640-v3 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明和 50 张实渲](archviz/README.md)
 
-电影版使用包内的 `campus_1640.blend`。本次按实景照片和视频重做了环青桥云纹栏板、砚池浮岛、笔架山读书长廊和来秀楼釉面方砖，补齐了南门东侧楼群、文昌楼、体育馆及教学中庭。南门片区和成达楼有独立核对路线。**成达楼楼址待核**，报告厅暂放过街廊东翼。下方离线漫游、GLB 与根目录底模为先前的轻量版本。
+电影版请打开任务包里的 `campus_1640.blend`。本版根据成达楼门楣、科创中心浮雕和露台向两侧的视线，重建双柱正门、挑空大厅、双草坪和教室。球场边的音美展廊独立建模。楼层安排、报告厅内装和图书馆在底图上的位置仍有推定。
 
-![砚池 · 环青桥与浮岛](archviz/previews/f000144.png)
+![成达楼 · 双柱与玻璃幕墙](archviz/previews/chengda_f000048.png)
 
-| 笔架山读书长廊 | 来秀楼南入口 |
+| 科创中心门厅 | 成达楼上层草坪 |
 |---|---|
-| ![读书长廊](archviz/previews/details/gallery.png) | ![来秀楼](archviz/previews/f000240.png) |
+| ![浮雕与阅览柜](archviz/previews/chengda_f000144.png) | ![双草坪与连廊](archviz/previews/chengda_f000240.png) |
+| 砚池 · 环青桥 | 孔子广场方向 · 学思桥 |
+| ![环青桥](archviz/previews/f000144.png) | ![学思桥](archviz/previews/details/xuesi.png) |
+
+下方离线漫游、GLB、根目录底模和正投影总图仍对应早期轻量版。
 
 [下载离线漫游包（约 12 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[影像覆盖表](COVERAGE.md)　·　[正投影总图](images/plan.jpg)
 

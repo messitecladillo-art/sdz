@@ -4,6 +4,7 @@ The annexe and tower share the existing rotated building footprints. The drone
 photo resolves the number of window bands, but not individual room dimensions.
 """
 import bpy,bmesh,math
+from mathutils import Vector
 from streetlife import Parts,mat
 from details_v2 import inscription
 from south_gate import _plan,C,S
@@ -23,6 +24,16 @@ def prepare(s):
     # The winged stone creature was inferred at the plaza in the base. The new
     # gallery photograph locates it beside the hill path. Strip just its five stones.
     park=mesh('孔子广场 · 万里澄澈坊')
+    park.name=park.name.replace('万里','万理')
+    # P144 and P395 show the right-to-left inscription 萬理澄澈.
+    label=next(o for o in s.objects if o.name.startswith('字 · 澈澄里萬'))
+    mat0=label.data.materials[0]
+    pts=[label.matrix_world @ Vector(p) for p in label.bound_box]
+    center=sum(pts,Vector())/8
+    n=label.matrix_world.to_quaternion() @ Vector((0,0,1))
+    inscription(label.users_collection[0],'澈澄理萬',(center.x+150,213-center.y,center.z),
+                2.25,.31,mat0,normal=(n.x,-n.y,n.z),depth=.007)
+    bpy.data.objects.remove(label,do_unlink=True)
     old={'#B9B6A5','#C9C4B0','#AAA998','#878C80','#A49F90'}
     ids={i for p in park.data.polygons if park.data.materials[p.material_index].name.upper() in old
          and all(abs(park.data.vertices[k].co.x+150-75.16)<1.9 and
@@ -130,6 +141,9 @@ def build(s):
     tower=save(b,'文昌苑 · 米灰横窗与屋顶透空构架')
     tower['podium_storeys']=2;tower['ribbon_storeys']=9
     b=Parts();f=HALL
+    bronze=mat('濂溪楼 · 紫铜门楣',(.283,.125,.056),.61,.34)
+    inscription(col,'濂  溪  楼',f.point(-.04,3.835,4.913),4.35,.79,bronze,
+                normal=(-f.s,f.c,0),depth=.062)
     # Two levels, white parapet, dark roof border and four rooflights.
     for z in (2.915,7.013):
         f.box(b,0,-7.185,z,46.83,.119,2.457,teal)

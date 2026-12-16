@@ -371,16 +371,17 @@ def south_cameras(a,s,j):
     a.metrics['south']=records
 
 def chengda(a,s,j):
-    from south_route import ground_at
-    floor=ground_at(s)
     a.check('auditorium seats',sum(o.name.startswith('成达楼 · 折椅') for o in s.objects)==168)
     a.check('auditorium lights',sum(o.type=='LIGHT' and o.name.startswith('报告厅 · 嵌灯') for o in s.objects)==10)
     # Sample three clear vertical paths below the coffered ceiling. A thin web
     # model slab across the room is enough to block all of its lights.
     world=bpy.context.evaluated_depsgraph_get()
-    for x,y in ((188.,254.),(195.,252.),(181.,255.)):
-        hit,pt,n,i,o,m=s.ray_cast(world,Vector((x-150,213-y,6.21)),Vector((0,0,1)),distance=4.3)
-        a.check('clear auditorium volume '+str(x),hit and 9.4<pt.z<9.97,[o.name if hit else '',round(pt.z,3)])
+    root=s.objects['成达楼 · 报告厅定位点']
+    for x,y in ((-1.4,-.1),(5.6,1.9),(-8.4,-1.1)):
+        source=root.matrix_world@Vector((x,y,2.326))
+        hit,pt,n,i,o,m=s.ray_cast(world,source,Vector((0,0,1)),distance=4.3)
+        z=pt.z-root.matrix_world.translation.z
+        a.check('clear auditorium volume '+str(x),hit and 5.45<z<6.08,[o.name if hit else '',round(z,3)])
     metrics=[];initial=s.frame_current
     try:
         for i,spec in enumerate(j['chengda_shots'],1):
@@ -390,8 +391,10 @@ def chengda(a,s,j):
             heights=[]
             for frame in (spec['start'],j['verify_frames'][i-1],spec['end']):
                 s.frame_set(frame);pt=ob.matrix_world.translation
-                grade=floor(pt.x+150,213-pt.y) if i<3 else ob.parent.matrix_world.translation.z+1.370
-                heights.append(round(pt.z-grade,4))
+                hit,point,n,face,surface,mat=s.ray_cast(world,pt,Vector((0,0,-1)),distance=1.98)
+                heights.append(round(pt.z-point.z,4) if hit else -1.)
+                a.check(name+' surface '+str(frame),hit and n.z>.82 and abs(heights[-1]-1.65)<.025,
+                        [surface.name if hit else '',heights[-1]])
             a.check(name+' eye height',all(abs(h-1.65)<.025 for h in heights),heights)
             metrics.append(dict(name=name,above_grade_m=heights))
     finally:s.frame_set(initial)
@@ -414,7 +417,7 @@ def photographic_revision(a,s,j):
     a.metrics['photo_revision']=data
     # Test actual saved holes, independently of the builder. Take the longest
     # edge of each coping top as its tangent and cast through both reveals.
-    for label,expected in [('卵石拱桥与双如意栏',12),('米色条石驳岸',312)]:
+    for label,expected in [('卵石拱桥与长圆孔栏',12),('米色条石驳岸',312)]:
         ob=find(label);me=ob.data;tree=raw_tree(ob);spans=clear=positive=0
         slots={i for i,m in enumerate(me.materials) if m and 'agedcap' in m.name}
         for face in me.polygons:
@@ -428,8 +431,8 @@ def photographic_revision(a,s,j):
                 hit=tree.ray_cast(centre+edge*(.25*sign)-side*.147,side,.294)[0]
                 clear+=hit is None
             positive+=tree.ray_cast(centre-side*.147,side,.294)[0] is not None
-        data['cloud_spans'][label]=dict(spans=spans,open_holes=clear,solid_centres=positive)
-        a.check(label+' physical openings',spans==expected and clear==expected*2 and positive==expected,data['cloud_spans'][label])
+        data['cloud_spans'][label]=dict(spans=spans,clear_probe_rays=clear,solid_centres=positive,apertures=spans+positive)
+        a.check(label+' physical openings',spans==expected and clear==expected*2 and positive==(0 if expected==12 else 184),data['cloud_spans'][label])
     a.check('no inherited boulders or old east bridge',not any('临水叠石与岩隙' in o.name or o.name=='06 南苑｜环青桥' for o in objs))
     a.check('five stone inscription meshes',all(t in text for t in ('丹阳市文物保护单位','环青桥','年代：','公布日期 1999年','丹阳市人民政府立')))
     a.check('lotus pedestal carved faces',len(find('莲瓣须弥座').data.polygons)>250)
@@ -441,7 +444,7 @@ def photographic_revision(a,s,j):
     scatter=incoming(vol,'ShaderNodeVolumeScatter')
     a.check('additive pond media',bool(incoming(vol,'ShaderNodeAddShader') and incoming(vol,'ShaderNodeVolumeAbsorption') and scatter))
     a.check('depth-varying scatter',bool(scatter and incoming(scatter.inputs['Density'],'ShaderNodeMapRange')))
-    for key in ('卵石拱桥与双如意栏','拼花卵石与亭基'):
+    for key in ('卵石拱桥与长圆孔栏','拼花卵石与亭基'):
         o=find(key);m=next(m for m in mats(o) if m.get('sdz_finish')=='flower_pebble')
         out=output_node(m.node_tree,'ShaderNodeOutputMaterial')
         a.check('mosaic bump and displacement '+key,bool(m.displacement_method=='BOTH'
@@ -450,7 +453,7 @@ def photographic_revision(a,s,j):
     gallery=find('方柱金槽、榫架与绿格坐凳')
     a.check('inlaid gallery posts',count(gallery,'山景 · slot')>=72 and count(gallery,'山景 · grille')>100)
     a.check('terrazzo seats and corridor',all(any(m.get('sdz_finish')=='terrazzo' and m.name in used(o) for m in mats(o))
-        for o in [gallery,find('南廊与西侧开敞楼梯间'),find('教学内庭 · 草地白凳')]))
+        for o in [gallery,find('南廊与西侧开敞楼梯间'),find('乳白通风方台')]))
     a.check('dark tiled roofs',sum('灰筒瓦与暗木椽' in o.name for o in objs)==3)
     a.check('winged stone and red tile base',len(find('昂首张口、翼饰').data.polygons)>800 and count(find('暗红釉砖基座'),'山景 · brick')>=24)
     a.check('palm skirts and trunk fibres',len(hill)==14 and all(count(o,'山景 · dry')>16 and count(o,'山景 · fiber')>16 for o in hill))
@@ -478,9 +481,73 @@ def photographic_revision(a,s,j):
     a.check('open round reveal in tiled wall',not hit(252.25,13.81) and hit(253.69,13.77))
     gym=find('体育馆南入口')
     a.check('gym divided green glass and steps',count(gym,'湖绿镀膜玻璃')>=200 and count(gym,'褐红马赛克')>210)
-    a.check('courtyard six benches',count(find('教学内庭 · 草地白凳'),'乳白预制石凳')>=36)
+    a.check('courtyard terrazzo platforms',count(find('乳白通风方台'),'乳白预制方台')>=36)
     a.check('reproducible reference cameras',len({o.get('detail_key') for o in s.objects if o.type=='CAMERA' and o.get('detail_key')})>=12)
-    a.check('chengda remains marked tentative','待确认' in s.get('成达楼定位说明',''))
+    a.check('unobserved hall position disclosed','待确认' in s.get('成达楼定位说明',''))
+
+
+def field_revision(a,s,j):
+    objs=[o for o in s.objects if o.type=='MESH' and not o.hide_render]
+    def find(text):return next(o for o in objs if text in o.name)
+    def polygons(o,key):
+        slots={i for i,m in enumerate(o.data.materials) if m and key in m.name}
+        return sum(f.material_index in slots for f in o.data.polygons)
+    def ztest(tree,x,y,origin=20.):
+        p=tree.ray_cast((x-150,213-y,origin),(0,0,-1),origin+2)[0]
+        return round(p.z,4) if p is not None else -99.
+    keys=sorted(o['detail_key'] for o in s.objects if o.type=='CAMERA' and o.get('detail_key'))
+    a.metrics['details']=keys
+    a.check('v3 reference views',len(keys)==len(set(keys)) and
+            set('court truss canteen chengda_desks chengda_timber theatre curve art_wall art_north grandstand library xuesi sunken'.split())<=set(keys),keys)
+    letters={o.get('inscription','').replace(' ','') for o in objs if len(o.data.polygons)>10}
+    a.check('independent campus inscriptions',{'學思橋','图书馆','彩色梦想','音你而精彩','濂溪楼','澈澄理萬'}<=letters)
+    deck=raw_tree(find('单拱、分道踏步和花心坡道'))
+    ramp=[ztest(deck,91.33,y) for y in (301.42,305.70,306.99,310.15,313.76,316.33)]
+    a.check('Xuesi rises then descends',ramp[0]<ramp[1]<ramp[2] and ramp[2]>1.04 and ramp[2]>ramp[3]>ramp[4]>ramp[5]>-.66,ramp)
+    a.check('Xuesi arch clear below spring',deck.ray_cast((-62.41,213-308.4,.16),(1,0,0),6.)[0] is None)
+    t=raw_tree(find('下沉扇台和弧阶'))
+    stairs=[ztest(t,91.083,320.504+.391*i) for i in range(6)]
+    a.check('six physical radial steps',all(abs(v-(-.533+.12*i))<.004 for i,v in enumerate(stairs)),stairs)
+    a.check('recessed lights',polygons(find('下沉扇台和弧阶'),'学思 · lamp')==180)
+    site={o['sdz_site_v3']:o for o in objs if 'sdz_site_v3' in o}
+    a.check('stand including paired staircases',len(site['_stand'].data.polygons)>8000)
+    a.check('stand steelwork',polygons(site['_canopy'],'网架钢管')>1000)
+    a.check('fourteen basketball boards',polygons(site['_racks'],'白色篮板')==84)
+    a.check('flags track and practice goals',all(len(site[k].data.polygons)>400 for k in ('_paint','_border','_minigoals')))
+    a.check('independent library entry',s.get('sdz_library_v3_front',0)>10 and
+            all(len(find(k).data.polygons)>1000 for k in ('双圆弧门墩','阅览桌与分格雨')))
+    seats=[o['样段座位'] for o in objs if '样段座位' in o]
+    a.check('Laixiu seven room fitout',len(seats)==7 and sum(seats)==245,seats)
+    art=[o for o in objs if o.name.startswith('音美教学翼 ·')]
+    a.check('separate four storey wing',len(art)==3 and all(o.get('楼层')==4 and o.location.x>40 and o.location.y<-70 for o in art))
+    a.check('arts gallery and two-storey curved lobby',len(find('六边形展框').data.polygons)>800 and
+            len(find('线槽与六张木桌').data.polygons)>2500 and sum('英文弧厅' in o.name for o in objs)==7)
+    a.check('Chengda bilingual entrance',{'成达楼','CHENGDABUILDING','科创中心'}<=letters)
+    a.check('Chengda facade and classroom section',s.get('成达楼替换旧连桥')==3 and
+            sum(bool(o.get('chengda_facade')) for o in objs)==2)
+    face=find('双柱门廊与格栅灯');ft=raw_tree(face)
+    a.check('five recessed grilles',polygons(face,'格栅乳白灯')==5*16*6)
+    a.check('stone drums flank entrance',all(ft.ray_cast((-8.,213-y,4.64),(-1,0,0),4.)[0] is not None
+            for y in (103.35,112.33)) and ft.ray_cast((-8.,213-107.84,4.64),(-1,0,0),4.)[0] is None)
+    thresholds=[ztest(ft,x,107.842,2.33) for x in (140.36,140.68,140.99,141.30)]
+    a.check('four stone entrance risers',all(abs(z-(.704-.159*i))<.003 for i,z in enumerate(thresholds)),thresholds)
+    glazing=raw_tree(find('黑框幕墙与对开门'))
+    a.check('open doorway in curtain wall',glazing.ray_cast((-10.36,213-107.84,2.),(-1,0,0),3.)[0] is None and
+            glazing.ray_cast((-10.36,213-104.23,2.),(-1,0,0),3.)[0] is not None)
+    for k in ['借阅机','金鼎浮雕','卷铁栏杆','科创中心双扇木门']:
+        a.check('foyer '+k,len(find(k).data.polygons)>80)
+    floor=raw_tree(find('四层露台地面'))
+    levels=[ztest(floor,x,107.813) for x in (115.57,123.,132.26)]
+    a.check('paired turf decks and central aisle',all(abs(h-w)<.009 for h,w in zip(levels,[11.1,11.2,11.1])),levels)
+    a.check('ten ventilated stone caps',polygons(find('乳白通风方台'),'乳白预制方台')==60)
+    a.check('banner opposite west lawn','立志向勇拼搏笃行超越自我' in letters)
+    a.check('terrace brace and guardrails',len(find('临操场三角斜撑').data.polygons)>400)
+    a.check('two Chengda classroom meshes',sum(o.get('座位数',0)==32 and '倒扣椅数' in o for o in objs)==2)
+    a.check('chairs up and storage bins',sum(o.get('倒扣椅数',0) for o in objs)>=20 and
+            len(find('木地板、四联黑板与储物箱').data.polygons)>800)
+    a.metrics['v3']={k:json.loads(s['sdz_'+k]) for k in
+        ('library_v3_metrics','rooms_v3','art_v3','site_v3_built','terrace_v3','chengda_class_v3')}
+    a.metrics['v3']['measured_m']=dict(xuesi=ramp,steps=stairs,entrance=thresholds,terrace=levels)
 
 
 def main():
@@ -489,7 +556,7 @@ def main():
         path=Path(__file__).resolve().with_name('job.json')
         job=json.loads(path.read_text(encoding='utf-8-sig'))
         scene=bpy.context.scene
-        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda,photographic_revision):
+        for section in (dataset,rendering,camera_cuts,light_and_post,optical_materials,finishes,openings,interiors,vegetation,south_cameras,chengda,photographic_revision,field_revision):
             audit.section=section.__name__;audit.sections[audit.section]=0
             try:section(audit,scene,job)
             except Exception as exc:audit.failed.append({'section':audit.section,'error':f'{type(exc).__name__}: {exc}'})

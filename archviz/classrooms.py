@@ -182,10 +182,6 @@ def facade_joints(batch,index,boxes,ob,panes,remove):
             for y in (lo[1]+.082,hi[1]-.082):
                 batch.box((lo[0]+hi[0])/2,y,0,hi[0]-lo[0],.164,hi[2],mat)
             batch.box(hi[0]-.082,(lo[1]+hi[1])/2,0,.164,hi[1]-lo[1],hi[2],mat)
-        elif index==5 and abs(lo[1]-113.265)<.005 and abs(hi[1]-113.535)<.005 and abs(hi[2]-lo[2]-3.53)<.01:
-            # These are cantilevered link end posts, originally embedded inside the north block.
-            for k in range(i,i+8):
-                ob.data.vertices[k].co.y-=.57
 
 
 def dress_window(b,axis,sign,n,op,seed,pal):
@@ -234,7 +230,7 @@ def desk_group(width,depth,pal):
     return batch.mesh(f'课桌组合 {nx} × {ny}'),nx*ny
 
 
-def furniture(col,inner,center,dims,levels,storey,pal,light,cache,stats,panes,auditorium=False):
+def furniture(col,inner,center,dims,levels,storey,pal,light,cache,stats,panes):
     # Local long axis u is the direction pupils face; v is across their classroom.
     along=0 if dims[0]>=dims[1] else 1
     axis=1-along
@@ -258,15 +254,9 @@ def furniture(col,inner,center,dims,levels,storey,pal,light,cache,stats,panes,au
     else:rows=[(va+1.44,vb)]
     for floor in range(levels):
         z=storey*floor+.048
-        # A removable, two-storey auditorium occupies the eastern three bays
-        # in the location study. Reserve the void rather than overlap desks.
-        void=auditorium and floor in (1,2)
-        limit=U-.22 if void else high
-        if not void or floor==1:box(U,V,z-.042,length-.36,width-.36,.042,pal['floor'])
-        else:box((low+limit)/2,V,z-.042,limit-low,width-.36,.042,pal['floor'])
-        box((low+limit)/2,V,z+storey-.29,limit-low,width-.39,.047,pal['ceiling'])
+        box(U,V,z-.042,length-.36,width-.36,.042,pal['floor'])
+        box(U,V,z+storey-.29,high-low,width-.39,.047,pal['ceiling'])
         for l,r in zip(cuts,cuts[1:]):
-            if void and (l+r)*.5>U:continue
             for j,(a,b) in enumerate(rows):
                 mid=(l+r)/2; cross=(a+b)/2; span=r-l
                 if r<high-.01:
@@ -378,17 +368,6 @@ def apply(scene):
         masonry=Batch();detail=Batch()
         outer(masonry,center,dims,h,panes,wall,pal['plinth'])
         facade_joints(masonry,index,boxes,ob,panes,remove)
-        if index==8:
-            # The web block had a continuous solid belt slab. Open the actual
-            # double-height room, leaving its outside stone spandrels intact.
-            rims=[q for q in boxes if abs(q[1][2]-7.28)<.004 and abs(q[2][0]-q[1][0]-47.95)<.006]
-            if len(rims)!=1:raise ValueError('Unknown arts wing belt slab')
-            i,lo,hi,rim=rims[0];remove.update(range(i,i+8))
-            left,right=177.78-150,201.15-150
-            y0,y1=213-259.19,213-248.61
-            for a,b,c,d in ((lo[0],left,lo[1],hi[1]),(right,hi[0],lo[1],hi[1]),
-                            (left,right,lo[1],y0),(left,right,y1,hi[1])):
-                masonry.box((a+b)/2,(c+d)/2,lo[2],b-a,d-c,hi[2]-lo[2],rim)
         deletions[ob].update(remove)
         obwall=object_for(col,masonry.mesh('洞口、窗侧与内外墙面'),'教室 · 真洞口 '+name)
         obwall['classroom_block']=index
@@ -396,7 +375,7 @@ def apply(scene):
             n=center[axis]+sign*dims[axis]/2
             for i,op in enumerate(ops):
                 dress_window(detail,axis,sign,n,op,i+index,pal)
-        furniture(col,detail,center,dims,block[-2],block[-1],pal,light,cache,stats,panes,auditorium=index==8)
+        furniture(col,detail,center,dims,block[-2],block[-1],pal,light,cache,stats,panes)
         services(detail,center,dims,h,panes,pal,index,block[-1])
         object_for(col,detail.mesh('教学楼室内构件'),'教室 · 窗帘与教室构造 '+name)
         stats['blocks']+=1;stats['openings']+=sum(map(len,panes.values()))

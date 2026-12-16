@@ -156,6 +156,11 @@ def finish(scene):
         sets.update({k:role for k in keys.split()})
     lib={role:master(role) for role in sorted(set(sets.values()))}
     square_tiles=master('釉面小方砖')
+    vertical=square_tiles.copy();vertical.name='材质库 · 成达楼竖条釉砖'
+    brick=next(n for n in vertical.nodes if n.type=='TEX_BRICK')
+    brick.inputs['Brick Width'].default_value=.049
+    brick.inputs['Row Height'].default_value=.168
+    brick.inputs['Mortar Size'].default_value=.00184
     for m in list(bpy.data.materials):
         k=m.name.lstrip('#').upper()
         if '@' in m.name or m.get('is_school_glass'):
@@ -168,11 +173,11 @@ def finish(scene):
         role=m.get('sdz_surface',sets.get(k))
         if role not in lib:continue
         m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();q=Graph(nt)
-        n=nt.nodes.new('ShaderNodeGroup');n.node_tree=square_tiles if m.get("sdz_square_tile") else lib[role];n.location=(-365,365);n.width=220
+        n=nt.nodes.new('ShaderNodeGroup');n.node_tree=vertical if m.get("sdz_vertical_tile") else square_tiles if m.get("sdz_square_tile") else lib[role];n.location=(-365,365);n.width=220
         n.inputs[0].default_value=m.diffuse_color
         bs=q.node('BsdfPrincipled',role,0,430);out=q.node('OutputMaterial','',392,408)
         for i,s in enumerate(('Base Color','Roughness','Normal')):q.put(bs,s,n.outputs[i])
-        if m.get('sdz_square_tile'):
+        if m.get('sdz_square_tile') or m.get("sdz_vertical_tile"):
             q.put(bs,'Coat Weight',.145);q.put(bs,'Coat Roughness',.291)
         q.put(out,'Surface',bs.outputs[0]);m['sdz_role']=role
     for o in list(scene.objects):

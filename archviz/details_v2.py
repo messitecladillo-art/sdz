@@ -23,6 +23,9 @@ def inscription(col, text, center, width, height, material, normal=(0,1,0),
         if ch.isspace():x+=244;continue
         curves=OUTLINES[ch]
         steps=237 if ch.isascii() else 440
+        if text=='CHENGDA BUILDING':
+            xs=[u for line in curves for u,v in line]
+            steps=max(xs)-min(xs)+64
         if ch.isascii():
             off=steps*.5-(max(u for line in curves for u,v in line)+min(u for line in curves for u,v in line))*.5
         else:off=0.

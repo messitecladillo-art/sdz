@@ -43,7 +43,9 @@ def main():
         s.frame_set(frame)
         target=max((m for m in s.timeline_markers if m.frame<=frame),key=lambda m:m.frame).camera
         if s.camera!=target:s.camera=target
-        if s.camera is None or s.camera.data.lens not in (28.,50.):raise RuntimeError('Invalid shot')
+        shot=next(q for q in shots if q['start']<=frame<=q['end'])
+        if s.camera is None or abs(s.camera.data.lens-shot['lens_mm'])>.001:
+            raise RuntimeError('Camera lens does not match job at '+str(frame))
         # Scene marker cuts are hard edits. Avoid motion blur crossing a cut.
         s.render.use_motion_blur=args.mode=='animation' and all(frame not in (shot['start'],shot['end']) for shot in shots)
         part=folder/f'.sdz-{frame}-{uuid.uuid4().hex}.png'

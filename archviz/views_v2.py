@@ -14,18 +14,23 @@ def views():
     import hill_v2
     v={
         'stele':('环青桥 · 碑与莲花座',(98.25,236.34,1.66),(98.77,240.24,1.026),35),
-        'stone':('桥面 · 云纹与拼花',(98.74,241.39,1.72),(98.52,244.31,.633),29),
+        'stone':('桥面 · 长圆孔栏与拼花',(98.74,241.39,1.72),(98.52,244.31,.633),29),
         'pond':('砚池 · 栏板与浮床',(114.11,238.35,1.91),(106.64,247.45,-.645),30),
         'gate':('南门 · 消防标线与东院',(136.2,462.,37.5),(142.2,347.1,6.5),26),
         'wenchang':('文昌楼 · 圆洞和挑棚',(130.05,257.92,2.34),(149.98,253.55,8.68),20.5),
         'gym':('体育馆 · 幕墙与双梯',(277.31,203.60,2.68),(277.3,185.6,7.09),15.6),
-        'court':('教学区 · 内庭草坪',(110.1,114.96,6.79),(118.1,106.2,1.66),21.5),
         'tiles':('来秀楼 · 方砖与管栏',(125.62,232.53,2.6),(129.2,224.55,3.36),36),
     }
     for key,data in zip(('gallery','beast','steps','sign'),hill_v2.VIEWS):
         v[key]=data
     # Show both seating rails and the pebble surface below the camera.
     v['gallery']=('笔架山 · 金槽廊柱和长凳',(75.78,275.51,8.744),(60.31,275.50,6.83),23)
+    import xuesi_v3,library_v3,rooms_v3,site_v3
+    import arts_block,art_v3,curve_v3,chengda,terrace_v3,chengda_class_v3
+    for module in (xuesi_v3,library_v3,rooms_v3,site_v3,arts_block,art_v3,curve_v3,
+                   chengda,terrace_v3,chengda_class_v3):
+        if set(v).intersection(module.VIEWS):raise RuntimeError('Duplicate preview name')
+        v.update(module.VIEWS)
     return v
 
 

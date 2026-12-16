@@ -1,5 +1,5 @@
 """砚池、环青桥现场复原。平面坐标 x 东 y 南，z 为米；单独运行 prepare、build。
-参照照片 0fa1ba71 / e42452ee / 2aa42843 / 93ccf53d，2d6d5649 为锁翠桥对照。
+参照照片 0fa1ba71 / e42452ee / 2aa42843 / 93ccf53d，P312 正面补证桥身长孔，P072 对照南侧学思桥。
 """
 import json
 import math
@@ -226,7 +226,7 @@ def bridge(b,m):
             b.add(rr,[(0,1,2,3) if side>0 else (3,2,1,0)],m['bank2' if j%4==0 else 'light'])
         for j in range(6):
             a=-5.08+j*10.16/6;c=a+10.16/6
-            guard(b,(BX+side*1.71,BY+a),(BX+side*1.71,BY+c),deck(a),deck(c),1,'cloud',m,True,j==5)
+            guard(b,(BX+side*1.71,BY+a),(BX+side*1.71,BY+c),deck(a),deck(c),1,'slot',m,True,j==5)
     # Flat approach, wider under the tablet. The paving on the bridge curves with its crown.
     b.box(BX+.39,BY-7.37,.081,4.52,4.65,.081,m['pebble'])
     b.box(BX,BY+5.74,.089,3.67,1.21,.065,m['pebble'])
@@ -286,7 +286,7 @@ def resample(path):
 
 
 def pond_edges(b,m):
-    rng=Random(8701);courses=0;rails=0
+    rng=Random(8701);courses=0;rails=0;slots=0
     def crossing(idx,p,q):
         x=(p[0]+q[0])*.5;y=(p[1]+q[1])*.5
         if any(min(p[0],q[0])<cx+2.17 and max(p[0],q[0])>cx-2.17 and y<255 for cx in (80.12,BX)):return True
@@ -303,13 +303,18 @@ def pond_edges(b,m):
             for a,c in zip(marks,marks[1:]):
                 if c-a<.03:continue
                 p=point(a+.007);q=point(c-.007);dx=q[0]-p[0];dy=q[1]-p[1]
-                b.box((p[0]+q[0])/2,(p[1]+q[1])/2,z+.157,hypot(dx,dy),.573,.313,
+                # The arch now enters the recessed court, below the inherited coping.
+                hh=.313
+                if idx==0 and 314<(p[1]+q[1])*.5<319 and min(p[0],q[0])<94.7 and max(p[0],q[0])>87.3:
+                    hh=min(hh,-.691-z)
+                    if hh<.001:continue
+                b.box((p[0]+q[0])/2,(p[1]+q[1])/2,z+hh/2,hypot(dx,dy),.573,hh,
                       m['wet' if course==0 else rng.choice(('bank','bank','bank2'))],atan2(dy,dx))
                 courses+=1
         caps=ceil(total/1.33)
         for j in range(caps):
             p=point(total*j/caps+.005);q=point(total*(j+1)/caps-.005);dx=q[0]-p[0];dy=q[1]-p[1]
-            if crossing(idx,p,q):continue
+            if crossing(idx,p,q) or (idx==0 and 314<p[1]<319 and 86.8<p[0]<95.2):continue
             b.box((p[0]+q[0])/2,(p[1]+q[1])/2,.154,hypot(dx,dy),.644,.067,m['bank2'],atan2(dy,dx))
         n=ceil(total/1.69)
         stations=[point(total*j/n) for j in range(n+1)]
@@ -318,9 +323,11 @@ def pond_edges(b,m):
             if not keep[j]:continue
             p,q=stations[j:j+2]
             endpost=not keep[(j+1)%n] or (idx==0 and j==n-1)
-            # Follow the specified continuous pair of cloud apertures on both banks.
-            guard(b,p,q,.153,.153,1,'cloud',m,False,endpost);rails+=1
-    return courses,rails
+            # The inner run has single rounded openings, the outer panels retain their paired motif.
+            kind='slot' if idx==1 else 'cloud'
+            guard(b,p,q,.153,.153,1,kind,m,False,endpost);rails+=1
+            if idx==1:slots+=1
+    return courses,rails,slots
 
 
 def blade_group(b,m,points,seed,low=False):
@@ -458,7 +465,7 @@ def build(s):
         me=b.mesh(name);ob=bpy.data.objects.new(name,me);col.objects.link(ob)
         ob.location=(-150,213,0);ob['arch_no_bevel']=True;return ob
     b=Parts();bridge(b,m)
-    ob=deposit(b,'环青桥 · 卵石拱桥与双如意栏');ob['pier_stations']=7;ob['paired_cloud_openings']=24
+    ob=deposit(b,'环青桥 · 卵石拱桥与长圆孔栏');ob['pier_stations']=7;ob['long_openings']=12
     b=Parts();tablet(b,m,col);deposit(b,'环青桥 · 莲瓣须弥座与文保碑')
     from mathutils import Vector
     light=bpy.data.lights.new('桥头 · 水面漫反射','AREA')
@@ -467,14 +474,14 @@ def build(s):
     bounce.location=(99.5-150,213-236.8,3.35)
     bounce.rotation_euler=Vector((-.2,-3.44,-2.21)).to_track_quat('-Z','Y').to_euler()
     bounce.visible_glossy=False;bounce.visible_transmission=False
-    b=Parts();courses,rails=pond_edges(b,m);shore=deposit(b,'砚池 · 米色条石驳岸和对称双如意云纹栏板')
-    shore['cloud_panels']=rails;shore['actual_cloud_apertures']=rails*2
+    b=Parts();courses,rails,slots=pond_edges(b,m);shore=deposit(b,'砚池 · 米色条石驳岸与双如意外栏、长孔内栏')
+    shore['inner_slots']=slots;shore['cloud_panels']=rails-slots;shore['actual_cloud_apertures']=2*(rails-slots)
     b=Parts();cells,planted,reeds=float_garden(b,m);deposit(b,'砚池 · 青蓝网格植生浮岛与岸苇')
     b=Parts();ring=lifering(b,m);deposit(b,'砚池 · 岸栏救生圈')
     b=Parts();ivies=bank_ivy(b,m);deposit(b,'砚池 · 石缝垂藤')
     report={'bridge_length_m':10.36,'clear_width_m':3.22,'arch_clear_span_m':6.68,
-            'paired_cloud_holes':24,'bridge_guard_posts':14,'bank_ashlars':courses,'bank_rail_panels':rails,
-            'bank_cloud_holes':rails*2,'total_cloud_holes':24+rails*2,
+            'bridge_long_holes':12,'bridge_guard_posts':14,'bank_ashlars':courses,'bank_rail_panels':rails,'bank_inner_slots':slots,
+            'bank_cloud_holes':2*(rails-slots),'total_cloud_holes':2*(rails-slots),
             'raft_diameter_m':5.88,'raft_cells':cells,'raft_plant_clumps':planted,'bank_reed_clumps':reeds,
             'wall_ivy_leaves':ivies,'life_ring_center':ring,'stele_lines':list(TEXT),'diagnostic_plan_cameras':DIAGNOSTICS,
             'mesh_triangles_including_inscriptions':sum(len(p.vertices)-2 for ob in col.objects if ob.type=='MESH' for p in ob.data.polygons)}

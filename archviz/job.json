@@ -1,6 +1,6 @@
 {
-  "schema": "sdz.archviz.v2",
-  "job_id": "danyang-1640-v2",
+  "schema": "sdz.archviz.v3",
+  "job_id": "danyang-1640-v3",
   "blender_version": "4.3.2",
   "engine": "CYCLES",
   "device": "AUTO",
@@ -88,7 +88,7 @@
       "f_stop": 4
     },
     {
-      "name": "南苑 · 万里澄澈坊",
+      "name": "南苑 · 万理澄澈坊",
       "start": 145,
       "end": 192,
       "lens_mm": 28,
@@ -102,7 +102,7 @@
       "f_stop": 4
     },
     {
-      "name": "国际部 · 课程基地",
+      "name": "濂溪楼 · 智慧英语课程基地",
       "start": 241,
       "end": 288,
       "lens_mm": 28,
@@ -119,24 +119,24 @@
   ],
   "chengda_shots": [
     {
-      "name": "过街廊东端 · 楼址待核",
+      "name": "成达楼 · 双柱正门",
       "start": 1,
       "end": 96,
-      "lens_mm": 28,
+      "lens_mm": 16,
       "f_stop": 4
     },
     {
-      "name": "原艺术楼 · 南面入口推演",
+      "name": "科创中心 · 浮雕与挑空门厅",
       "start": 97,
       "end": 192,
-      "lens_mm": 28,
+      "lens_mm": 15,
       "f_stop": 3.5
     },
     {
-      "name": "成达楼 · 报告厅内景推演",
+      "name": "成达楼 · 四层连廊与草坪",
       "start": 193,
       "end": 288,
-      "lens_mm": 28,
+      "lens_mm": 22,
       "f_stop": 3.5
     }
   ]
