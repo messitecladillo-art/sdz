@@ -2,21 +2,27 @@
 // An esbuild --bundle --platform=node --format=esm build accepts the same GLB argument.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createTerrain } from './terrain.js';
 
-const model = process.argv[2] ?? new URL('../../campus.glb', import.meta.url);
+const local = new URL('campus.glb', import.meta.url);
+const model = process.argv[2] ?? (existsSync(local) ? local : new URL('../../campus.glb', import.meta.url));
 const bytes = await readFile(model);
-const { scene } = await new GLTFLoader().parseAsync(
+const { scene, asset } = await new GLTFLoader().parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
 );
+const v7 = asset.extras?.build === 'danyang-1640-v7' || /Danyang campus v7\b/i.test(asset.generator);
 scene.updateMatrixWorld(true);
 const terrain = createTerrain(scene);
 
 // Use survey-plan coordinates here so landmarks can be checked against the model source.
 function checkSurface(p) {
-  const surface = terrain.heightAt(p.x, p.z);
+  // The multilevel query favours the highest face within 25 cm of its
+  // hint. End that band at the sole so the next step in a legacy stair
+  // cannot mask the current tread. Keep the original 4 cm tolerance.
+  const surface = terrain.heightAt(p.x, p.z, p.y - .25);
   assert.ok(Number.isFinite(surface), `no legal ground at (${p.x + 150}, ${p.z + 213})`);
   assert.ok(Math.abs(p.y - surface) < .04, `foot ${p.y} differs from surface ${surface}`);
 }
@@ -59,7 +65,14 @@ test('main road passes beneath the elevated teaching corridor', () => {
   street(p);
 });
 
-const bridges = [
+// The rebuilt paths follow the modelled north and east stairs. Keep the
+// previous routes and heights when exercising a legacy lightweight GLB.
+const bridges = v7 ? [
+  { name: '锁翠桥', x: 80.04, north: 237, crown: 246.76, y: 1.155,
+    ascent: [[80.45, 257.45], [79.1, 266.3], [79.42, 273.81]] },
+  { name: '环青桥', x: 97.68, north: 238.5, crown: 246.22, y: .512,
+    ascent: [[95, 258.35], [90.94, 266.75], [86.83, 272.38], [81.34, 275.5]] }
+] : [
   { name: '锁翠桥', x: 80.04, north: 237, crown: 246.76,
     ascent: [[76.08, 262.24], [78.96, 275.56]] },
   { name: '环青桥', x: 97.68, north: 238.5, crown: 246.22,
@@ -71,7 +84,8 @@ for (const bridge of bridges) {
     const p = start(bridge.x, bridge.north);
     street(p);
     walkTo(p, bridge.x, bridge.crown);
-    assert.ok(p.y > 1.05 && p.y < 1.25, `expected arch crown, got ${p.y} m`);
+    if (v7) assert.ok(Math.abs(p.y - bridge.y) < .04, `expected arch crown ${bridge.y} m, got ${p.y} m`);
+    else assert.ok(p.y > 1.05 && p.y < 1.25, `expected arch crown, got ${p.y} m`);
     walkTo(p, bridge.x, 251.08);
     assert.ok(p.y < .36, `expected island landing, got ${p.y} m`);
     for (const [x, z] of bridge.ascent) walkTo(p, x, z);
@@ -81,7 +95,10 @@ for (const bridge of bridges) {
 
 test('a long move stops outside the classroom block', () => {
   const p = start(143, 155);
-  assert.equal(terrain.heightAt(125 - 150, 155 - 213), null, 'solid building interior');
+  if (v7) {
+    const floor = terrain.heightAt(125 - 150, 155 - 213);
+    assert.ok(Number.isFinite(floor) && Math.abs(floor - .048) < .01, `clock tower classroom floor, got ${floor}`);
+  } else assert.equal(terrain.heightAt(125 - 150, 155 - 213), null, 'solid building interior');
   terrain.move(p, -41, 0);
   assert.ok(p.x + 150 > 139 && p.x + 150 < 141, `expected east wall, got x=${p.x + 150}`);
   assert.ok(Math.abs(p.z + 213 - 155) < .6, 'unexpected displacement along the wall');

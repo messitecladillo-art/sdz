@@ -81,18 +81,32 @@ export function batchCampus(gltf) {
     const cells=new Map();
     for(const {obj} of nodes){
       const transform=inverseRoot.clone().multiply(obj.matrixWorld),e=transform.elements;
-      const cell=Math.floor(e[12]/75)+','+Math.floor(e[14]/75);
+      const size=obj.userData.plant?9:28;
+      const cell=Math.floor(e[12]/size)+','+Math.floor(e[14]/size);
       if(!cells.has(cell))cells.set(cell,[]);
       cells.get(cell).push(transform);obj.removeFromParent();
     }
     stats.templatePlacements+=nodes.length;
     for(const transforms of cells.values())for(const b of bundles){
       const instanced=new THREE.InstancedMesh(b.geometry,b.material,transforms.length);
-      instanced.name=parser.json.meshes[key].name;
+      instanced.name=parser.json.meshes[key].name;instanced.userData=source.obj.userData;
       transforms.forEach((transform,i)=>instanced.setMatrixAt(i,matrix.multiplyMatrices(transform,b.matrix)));
       instanced.instanceMatrix.needsUpdate=true;instanced.computeBoundingSphere();instanced.computeBoundingBox();
       root.add(instanced);stats.instancedMeshes++;
     }
   }
+  // One layout for every campus draw avoids separate shader programs
+  // for repeated and individual objects. A single instance retains the
+  // original object transform and the mesh's own local coordinates.
+  const singles=[];
+  root.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry.attributes._matid&&m.material.name!=='Water375845'&&m.matrix.determinant()>0)singles.push(m)});
+  for(const m of singles){
+    const single=new THREE.InstancedMesh(m.geometry,m.material,1);
+    single.setMatrixAt(0,new THREE.Matrix4());
+    single.matrix.copy(m.matrix);single.matrixAutoUpdate=false;
+    single.userData=m.userData;single.name=m.name;single.computeBoundingSphere();single.computeBoundingBox();
+    m.parent.add(single);m.removeFromParent();
+  }
+  stats.singleLayouts=singles.length;
   return stats;
 }

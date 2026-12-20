@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Short-range ambient occlusion from the same log depth used for the street
-// view. No extra pass over the model. Skip the pass on slower devices.
+// view. No extra pass over the model.
 export function makeContact(renderer){
  const dims=new THREE.Vector2();
  const target=new THREE.WebGLRenderTarget(1,1,{

@@ -2,6 +2,33 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园三维复原
 
+**[下载离线漫游包（395 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/Danyang-offline.zip)**　·　[完整校内 GLB（1.32 GB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/campus.glb)　·　[发布记录](https://github.com/messitecladillo-art/sdz/releases/tag/v7.5)　·　[查看器说明](src/viewer/README.md)
+
+体验漫游只需下载离线包，解压后用 Chrome 或 Edge 打开里面的 HTML。按 **K** 搜索“跨院廊”“北梯”“网架”或“食堂侧”。
+
+部署静态站点时，将本版 `campus.glb` 下载到与 `index.html` 相同的目录。GitHub 的源码压缩包不包含这两个大型下载文件。仓库中的 [SHA256SUMS](SHA256SUMS) 可核对下载结果。
+
+## v7.5 完整校园漫游
+
+西端楼翼补入两组北梯，大成楼西翼端塔补一组折返梯，跨院廊南端逐层接通来秀楼。来秀至文昌的五层玻璃连廊向北错开。成达楼补食堂侧小门和一至三层侧廊，濂溪二层接文昌苑的悬空横廊改为转角短廊。红线广场上方的外连廊仍为二层接二层。
+
+大成楼北端塔内的梯段为避开教室，按南北向布置，与参考地图的东西向有差异。文昌苑转角连廊止于裙房门前。实拍未覆盖的门位、级数和层间高差仍有推定。
+
+从红线广场看左侧教室外的二层连廊，或进入二楼桥面沿连廊走到另一端。桥下保持通行。东端绕接、标高、局部踏步数和树池位置按模型推定。
+
+按 **K** 选择 **逐层步行**，可按楼名、楼层筛选 140 条路线。选中后点 **开始步行**，到达终点可点 **沿原路返回**。移动或拖动可接管，按 **R** 回起点。
+
+路线覆盖来秀楼及另外七处教学建筑和楼翼。路线经过当前模型中的主要梯段、转角、走廊和联通口。未拍清的门位、梯向、标高及端塔通道按已有结构推定。测得的数据只描述这版模型，无法据此认定实楼构造。
+
+按 **K** 选“来秀楼上行”，从“门口大楼梯”点击“沿楼梯走到五楼”。全程按步行碰撞行进。拖动视角或按移动键可随时接管，按 **R** 回起点。一层东侧短阶和一层西梯也能跟走。上行分组共设 11 个视角，楼梯走向和尺寸含推定。
+
+
+校园漫游采用 Blender 总模型 v7.5 的校内建筑及陈设。按 **K** 可搜索原有 167 个机位，选“教学楼核验”可另看 10 个修正位置。按 **G** 在飞行与步行间切换，飞行时按 **E** 上升、**Q** 下降。机位注明层位示意或位置推定时，实际开间和楼层仍以实拍证据为准。
+
+场外研究单元保留在 Blender 总模型。本版网页保留校内树冠的逐叶几何、建筑倒角、落叶和街景。实时画面用 WebGL 着色。发布包只含静态漫游，制作工作站的 Blender 渲染服务未随包提供。根目录的 Danyang.blend、渲染图册和下方截图保留早期版本，电影工程单独列在下方。
+
+## 独立电影工程 v4 与早期预览
+
 **雨后 16:40 · danyang-1640-v4 · Blender 4.3.2 / A100**　[下载完整任务包](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/archviz-job.zip)　·　[Colab 笔记本](https://colab.research.google.com/github/messitecladillo-art/sdz/blob/main/archviz/colab.ipynb)　·　[派单回执](archviz/云端派单回执.md)　·　[工程说明](archviz/README.md)　·　[实拍机位索引](archviz/实拍机位.md)
 
 电影版请解压任务包，用 Blender 4.3.2 打开 `campus_1640.blend`。主片、南门和成达楼三条路线各 12 秒。v4 新增 20 个建模模块，补入成达楼集备室与楼梯、大成楼内庭、文昌楼挑空门厅、食堂、体育馆和笔架山林间小径。12 张路线核对帧和 150 个静帧机位合计 162 张构图小样，详见[电影工程说明](archviz/README.md)。
@@ -22,17 +49,11 @@
 | 砚池 · 环青桥 | 孔子广场方向 · 学思桥 |
 | ![环青桥](archviz/previews/f000144.png) | ![学思桥](archviz/previews/details/xuesi.png) |
 
-## 早期轻量版与离线漫游
-
-下方离线漫游、GLB、根目录底模和正投影总图仍对应早期版本。v4 的室内细节和场外工作台仅在上方的电影任务包中提供。
-
-[下载离线漫游包（约 12 MB）](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang-offline.zip)　·　[Blender 工程](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/Danyang.blend)　·　[通用 GLB](https://github.com/messitecladillo-art/sdz/raw/refs/heads/main/campus.glb)　·　[影像覆盖表](COVERAGE.md)　·　[正投影总图](images/plan.jpg)
-
 ![由东南向西北看旧校区。下方为新民西路，左侧是笔架山，右侧是运动场。](images/aerial.jpg)
 
 ## 从南门进校
 
-解压 **Danyang-offline.zip**，双击里面的 HTML。使用支持 WebGL 2 的 Chrome 或 Edge，首次打开即可全程断网。默认站在新民西路，面朝南门。单击画面后，移动鼠标环视。也可以按住左键拖动，或用方向键转身。
+解压 **Danyang-offline.zip**，双击里面的 HTML。使用支持 WebGL 2 和 gzip 解压的近期 Chrome 或 Edge，首次打开即可全程断网。按 **Home** 可回到南门。单击画面后，移动鼠标环视。也可以按住左键拖动，或用方向键转身。
 
 ![第一人称实机截图，从新民西路看向校门](images/walk-gate.jpg)
 
@@ -55,7 +76,7 @@
 | 大成楼中庭 · 实时画面 | 学生食堂 · 实时画面 |
 | ![题名挑台](images/walk-court.jpg) | ![折返梯](images/walk-dining.jpg) |
 
-以下大图为 Blender Cycles 渲染。网页中可以沿路自由走动，光照、植被精度和远景会随设备变化。
+以下大图为 Blender Cycles 渲染。网页可沿路自由走动。v7 保留原始校内几何和逐叶细节，按相机视野、建筑遮挡和水面可见性安排绘制。帧率取决于视角、分辨率与显卡。
 
 ![新民西路南门，圆形校徽、彩旗和红灯笼](images/gate.jpg)
 
@@ -88,8 +109,8 @@
 | 文件 | 用途 |
 | --- | --- |
 | [Danyang.blend](Danyang.blend) | Blender 4.5 LTS 精细版，按片区分集合，带 17 个相机、程序材质和日光环境。默认以实体模式打开，可按数字键盘 0 看相机，F12 渲染。 |
-| [campus.glb](campus.glb) | 轻量版，保留立面、铭文和完整场地，简化树叶、岸石和材质。可导入支持 glTF 2.0 的软件。 |
-| [Danyang-offline.zip](Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
+| [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/campus.glb) | v7.5 校内模型，保留立面、铭文和室内陈设，保留原树叶和倒角，附带材质和灯光参数。可导入支持 glTF 2.0 的软件。 |
+| [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
 | [index.html](index.html) | 静态站点入口，同目录下放置 campus.glb。直接双击此分离版时，可把 GLB 拖入页面。 |
 | [guide.html](guide.html) · [images](images/) | 11 处渲染机位导览、全校鸟瞰与正投影总图。 |
 | [src](src/) | 生成脚本、复核脚本、查看器源码、打包器及 [Three.js 许可](src/viewer/LICENSE-three.txt)。 |

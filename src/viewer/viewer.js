@@ -1,9 +1,19 @@
+import views from './views7.json';
+import {applyFullSurfaces} from './fullsurfaces.js';
+import {readFull,getModel} from './fullmodel.js';
+import {attachCycles} from './cycles.js';
+const yieldPaint=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
 import {makeContact} from './contact.js';
 import {createTerrain} from './terrain.js';
 import {createWalk} from './walk.js';
-import {applySurfaces} from './surfaces.js';
-import {makeScenery} from './scenery.js';
-import {loadNature,attachNature} from './nature.js';
+import {makeVisibility} from './visibility.js';
+let visibility;
+// Three r169 builds light state inside render(). A camera looking into an
+// empty half-space submits no colour meshes. Its layers still include every
+// caster and the sun uses the original shadow camera and 4096 map.
+const shadowProbe=new THREE.PerspectiveCamera(30,1,.1,2);
+shadowProbe.position.set(0,10000,0);
+const probeTarget=new THREE.WebGLRenderTarget(1,1);
 import {makePond} from './pond.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -31,9 +41,9 @@ const buttons=locations.map((spot,i)=>{
 const canvas=$('view');
 let contactPass, cam, controls, renderer, scene, model, ground, key, home, box, flight=null, current=0, raf=0;
 let loaded=0, dirty=true, sizePending=false, lost=false;
-let walker,terrain,surfaces,forest,scenery,pond,assets,hemi,fill,sunset=false,software=false;
+let walker,terrain,surfaces,pond,hemi,fill,sunset=false,solar;
 const breeze={value:0},focus=new THREE.Vector3(1e5,0,1e5);
-let lastSceneMode='',frames=0,average=16,frameStart=0,wake=0,high=true,nearby=false;
+let lastSceneMode='';
 const skies=[];
 function getFocus(){
  return walker.enabled?cam.position:controls.target;
@@ -43,10 +53,13 @@ function refreshSun(force=false){
  const local=walker.enabled||cam.position.y<58&&cam.position.distanceTo(controls.target)<135;
  const mode=local?'near':'far',pt=getFocus();
  if(!force&&lastSceneMode===mode&&(!local||pt.distanceToSquared(focus)<30*30))return;
+ // In flight, the altitude alone can exceed the update threshold even
+ // when the exact snapped sun and shadow matrices remain unchanged.
+ if(!force&&lastSceneMode===mode&&local&&focus.x===Math.round(pt.x/12)*12&&focus.z===Math.round(pt.z/12)*12)return;
  lastSceneMode=mode;
  focus.set(local?Math.round(pt.x/12)*12:0,6,local?Math.round(pt.z/12)*12:5);
  const radius=local?89:299;
- const sun=sunset?new THREE.Vector3(-.74,.39,.69):new THREE.Vector3(.67,.93,.59);
+ const sun=sunset?new THREE.Vector3(-.74,.39,.69):solar?new THREE.Vector3(...solar.toward).negate():new THREE.Vector3(.67,.93,.59);
  key.position.copy(focus).addScaledVector(sun.normalize(),658);key.target.position.copy(focus);
  Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:5,far:1390});
  key.shadow.normalBias=local?.048:.123;key.shadow.bias=local?-.000025:-.000075;
@@ -58,12 +71,13 @@ function setSky(isEvening){
  $('light').setAttribute('aria-pressed',String(sunset));
  if(!skies[+sunset])skies[+sunset]=daylight(sunset);
  scene.environment=scene.background=skies[+sunset];
- scene.environmentIntensity=sunset?.27:.33;scene.backgroundIntensity=sunset?1.18:1.09;
- renderer.toneMappingExposure=sunset?.93:.96;
- hemi.color.set(sunset?0xffedda:0xe7f2ff);hemi.groundColor.set(sunset?0xab998b:0x9d998c);
- hemi.intensity=sunset?1.03:1.22;
+ scene.environmentIntensity=sunset?.27:.355;scene.backgroundIntensity=sunset?1.18:1.09;
+ renderer.toneMappingExposure=sunset?.93:2**(model?.userData.exposure??-.12);
+ hemi.color.set(sunset?0xffedda:0xffddb6);hemi.groundColor.set(sunset?0xab998b:0x8a7463);
+ hemi.intensity=sunset?1.03:.83;
  key.color.set(sunset?0xffb26f:0xffefd2);key.intensity=sunset?3.49:2.62;
- fill.color.set(sunset?0x96aed5:0xa5c7fc);fill.intensity=sunset?.54:.39;
+ if(!sunset&&solar){key.color.fromArray(solar.color);key.intensity=solar.energy;}
+ fill.color.set(sunset?0x96aed5:0xa5c7fc);fill.intensity=sunset?.54:.22;
  if(scene.fog)scene.fog.color.set(sunset?0xf0c9ae:0xc6d9e5);
  refreshSun(true);invalidate();
 }
@@ -80,7 +94,7 @@ function beginWalk(){
 function setMode(){if(walker.enabled)walker.exit();else beginWalk();}
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const pointer=matchMedia('(pointer: coarse)');
+
 
 function status(text,select=false) {
   $('message').textContent=text; $('choose').hidden=!select; $('status').hidden=!text;
@@ -114,6 +128,7 @@ function validate(bytes) {
   for(const item of [...(j.buffers||[]),...(j.images||[])]){
     if(item.uri&&!/^data:/i.test(item.uri))throw Error('模型引用了外部资源，请使用内嵌纹理的 GLB');
   }
+  return j;
 }
 async function loadFile(file){
   if(!renderer)return;
@@ -134,34 +149,51 @@ function releaseModel(obj){
 function showError(e){
   console.error(e);
   const detail=e.message.includes('外部资源')?'模型引用了外部资源，请选择内嵌纹理的 GLB。':'请重新选择可读取的 GLB 模型。';
-  status(detail,true);
+  status(e.message.includes('此浏览器')?e.message:detail,true);
 }
 async function openBuffer(bytes){
-  validate(bytes);const serial=++loaded;
-  const gltf=await new GLTFLoader().parseAsync(bytes,'');
+  if(new Uint8Array(bytes,0,2)[0]===31){
+    status('正在解压 v7 校园模型…');
+    if(!globalThis.DecompressionStream)throw Error('此浏览器无法解压模型，请使用新版 Edge 或 Chrome。');
+    bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  status('正在载入校内建筑和陈设…');await yieldPaint();
+  const json=validate(bytes),serial=++loaded;
+  const full=json.asset?.extras?.full&&json.asset?.extras?.build==='danyang-1640-v7';
+  const gltf=full?readFull(bytes,json):await new GLTFLoader().parseAsync(bytes,'');
   if(serial!==loaded){releaseModel(gltf.scene);return;}
   const next=gltf.scene;
-  const recognized=gltf.parser.json.meshes?.some(m=>m.name?.includes('来秀楼'));
+  const meta=gltf.parser.json.asset.extras||{};
+  const packed=meta.build==='danyang-1640-v7';
+  const recognized=packed||gltf.parser.json.meshes?.some(m=>m.name?.includes('来秀楼'));
   next.updateMatrixWorld(true);
+  status('正在准备分层行走和机位…');await yieldPaint();
   const loadedTerrain=recognized?createTerrain(next):null;
   const stats=batchCampus(gltf);
   Object.assign(canvas.dataset,stats);
-  const bounds=new THREE.Box3().setFromObject(next);
+  const bounds=full?new THREE.Box3(new THREE.Vector3(-174,-6.035,-198),new THREE.Vector3(173,37,214)):new THREE.Box3().setFromObject(next);
   if(bounds.isEmpty()){releaseModel(next);throw Error('模型无有效几何');}
   if(model){
     if(walker.enabled)walker.exit();
-    forest?.dispose();surfaces?.dispose();pond?.dispose();scene.remove(model);releaseModel(model);
+    visibility?.dispose();surfaces?.dispose();pond?.dispose();scene.remove(model);releaseModel(model);
   }
   terrain=loadedTerrain;
   model=next;box=bounds;scene.add(model);
-  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}});
-  surfaces=recognized?applySurfaces(model,renderer):null;
-  forest=recognized?attachNature(model,assets,breeze):null;
+  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=!obj.material.transparent;obj.receiveShadow=true;}});
+  solar=model.userData.lights?.find(x=>x.type==='SUN');
+  if(packed)Object.assign(canvas.dataset,{build:meta.build,views:views.length,source:meta.sourceSHA256,full:String(!!full),
+      trianglesTotal:meta.sceneTris+meta.plantTris,trees:meta.trees,lights:meta.lights,materials:meta.blenderMaterials});
+  surfaces=full?applyFullSurfaces(model,renderer,{terrain,areaIntensity:1}):null;
   pond=recognized?makePond(model,breeze):null;
+  status('正在设置光影…');await yieldPaint();
+  visibility=full?makeVisibility(model,renderer):null;
   setupLight();setSky(sunset);
   if(recognized){beginWalk();}
   else{document.body.classList.remove('walk');openOrbit();}
-  document.body.classList.remove('loading');status('');renderer.shadowMap.needsUpdate=true;invalidate();
+  status('正在编译材质并绘制原始枝叶…');await yieldPaint();
+  document.body.classList.remove('loading');renderer.shadowMap.needsUpdate=true;invalidate();
+  requestAnimationFrame(()=>{if(!lost){status('');$('opening')?.remove();}});
+
 }
 function corners(b){
   const r=[];for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])r.push(new THREE.Vector3(x,y,z));return r;
@@ -197,8 +229,10 @@ function setupLight(){
   const size=box.getSize(new THREE.Vector3()),cen=box.getCenter(new THREE.Vector3());
   const span=Math.max(size.x,size.z,25);const half=.72*span+size.y*.4;
   if(ground){scene.remove(ground);ground.geometry.dispose();ground.material.dispose();}
+  if(!model.userData.lights){
   ground=new THREE.Mesh(new THREE.PlaneGeometry(span*9,span*9),new THREE.MeshStandardMaterial({color:0xe1e4d9,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.set(cen.x,box.min.y-.20,cen.z);ground.receiveShadow=true;scene.add(ground);
+  }
   key.position.copy(cen).add(new THREE.Vector3(-.73*span,1.36*span,.75*span));key.target.position.copy(cen);
   Object.assign(key.shadow.camera,{left:-half,right:half,top:half,bottom:-half,near:.5,far:span*4+size.y});
   key.shadow.camera.updateProjectionMatrix();
@@ -239,46 +273,80 @@ function moveTo(i,instant=false){
   flight={oldFov:cam.fov,fov,from:cam.position.clone(),oldTarget:controls.target.clone(),to,target,start:performance.now(),ms:Math.min(1400,620+cam.position.distanceTo(to)*1.15)};
   invalidate();
 }
-function invalidate(){dirty=true;if(!raf&&!lost)raf=requestAnimationFrame(draw);}
+// Let event handlers record the latest pose while the GPU completes the
+// last frame. Never block the main thread waiting on a fence, never set an
+// FPS limit. A new request remains pending until it is actually submitted.
+let fence=null,fenceAt=0,orbitStep=0;
+function frameReady(now){
+  if(lost||!renderer||document.hidden||$('cyclesDialog')?.open){raf=0;return;}
+  const gl=renderer.getContext();
+  if(fence){
+    const status=gl.clientWaitSync(fence,0,0);
+    if(status===gl.TIMEOUT_EXPIRED&&performance.now()-fenceAt<2000){
+      raf=requestAnimationFrame(frameReady);return;
+    }
+    gl.deleteSync(fence);fence=null;
+  }
+  if(draw(now)){
+    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    fenceAt=performance.now();
+    gl.flush();
+  }
+}
+function invalidate(){dirty=true;if(!raf&&!lost)raf=requestAnimationFrame(frameReady);}
 function draw(now){
-  raf=0;if(lost||!renderer||document.hidden)return;
+  raf=0;if(lost||!renderer||document.hidden||$('cyclesDialog')?.open)return;
   if(sizePending){sizePending=false;resize();}
-  if(!model)return;
+  if(!model||document.body.classList.contains("loading"))return;
   const isWalk=walker.enabled;
+  let painted=false;
   if(flight){
     const f=flight,t=Math.max(0,Math.min(1,(now-f.start)/f.ms));
     const q=t*t*(3-2*t);cam.fov=THREE.MathUtils.lerp(f.oldFov,f.fov,q);cam.updateProjectionMatrix();cam.position.lerpVectors(f.from,f.to,q);
     cam.position.y+=Math.sin(Math.PI*q)*Math.min(38,f.from.distanceTo(f.to)*.08);
     controls.target.lerpVectors(f.oldTarget,f.target,q);if(t>=1)flight=null;
   }
-  const changed=isWalk?walker.tick(now):controls.update();
+  if(!isWalk){
+    // Damping is defined per frame by OrbitControls. Keep the same decay
+    // per second even on very expensive aerial frames.
+    const frames=orbitStep?THREE.MathUtils.clamp((now-orbitStep)*.06,.25,18):1;
+    controls.dampingFactor=1-Math.pow(.895,frames);
+  }
+  const active=isWalk?walker.tick(now):controls.update();
+  orbitStep=!isWalk&&active?now:0;
+  if(!isWalk)controls.dampingFactor=.105;
+  const changed=isWalk?walker.changed:active;
   if(!reduced.matches)breeze.value=now/1000;
-  if(isWalk&&walker.running&&frameStart>0&&now-frameStart<250){
-    average=average*.9+(now-frameStart)*.1;
-    if(++frames>=38&&average>31&&high&&!software){
-      high=false;renderer.setPixelRatio(Math.min(devicePixelRatio||1,.88));renderer.setSize(innerWidth,innerHeight,false);
-    }
-  }
-  frameStart=now;
   if(dirty||changed||flight){
-    nearby=!!terrain&&(isWalk||cam.position.y<79&&cam.position.distanceTo(controls.target)<160);
-    scenery.visible=nearby;
-    scene.fog.density=nearby?.00315:.00031;
-    forest?.update(cam,nearby,high);
     refreshSun();
-    const reflecting=pond?.update(renderer,scene,cam,now,nearby,renderer.shadowMap.needsUpdate,high);
-    const hdr=high&&contactPass&&nearby&&canvas.width*canvas.height<4200000;
-    let stats;
-    if(hdr)stats=contactPass(scene,cam);
-    else{renderer.render(scene,cam);stats=renderer.info.render;}
-    Object.assign(canvas.dataset,{shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
-      x:(cam.position.x+150).toFixed(3),z:(cam.position.z+213).toFixed(3),eye:cam.position.y.toFixed(3),
-      yaw:cam.rotation.y.toFixed(4),surface:reflecting?'water':'dry'});
-    dirty=false;
+    const updateSun=renderer.shadowMap.needsUpdate;
+    const canCull=visibility&&(!updateSun||cam.position.y<60);
+    if(canCull&&updateSun){
+      const target=renderer.getRenderTarget();
+      try{
+        renderer.setRenderTarget(probeTarget);
+        renderer.render(scene,shadowProbe);
+      }finally{renderer.setRenderTarget(target);}
+    }
+    const seeWater=visibility?visibility.prepare(cam):true;
+    const reflecting=pond?.update(renderer,scene,cam,now,seeWater,updateSun,visibility);
+    try {
+      if(canCull){
+        const culled=visibility.cull();
+        canvas.dataset.occlusion=culled.skipped+':'+culled.removed;
+      }
+      const hdr=!!contactPass;
+      let stats;
+      if(hdr)stats=contactPass(scene,cam);
+      else{renderer.render(scene,cam);stats=renderer.info.render;}
+      Object.assign(canvas.dataset,{shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
+        x:(cam.position.x+150).toFixed(3),z:(cam.position.z+213).toFixed(3),eye:cam.position.y.toFixed(3),
+        yaw:cam.rotation.y.toFixed(4),surface:reflecting?'water':'dry'});
+      dirty=false;painted=true;
+    }finally{if(canCull)visibility.restore();}
   }
-  clearTimeout(wake);
-  if(flight||changed)invalidate();
-  else if(!software&&nearby&&!reduced.matches&&!walker.paused)wake=setTimeout(invalidate,high?60:105);
+  if((flight||active)&&!raf&&!lost)raf=requestAnimationFrame(frameReady);
+  return painted;
 }
 function resize(){
   if(!renderer)return;
@@ -304,6 +372,9 @@ function daylight(evening) {
     [[0,'#4c77ac'],[.28,'#729cc9'],[.42,'#a8c5dc'],[.495,'#d1dce0'],[.55,'#bbc5bf'],[.68,'#949c88'],[1,'#777e6e']];
   for(const [stop,color] of stops)wash.addColorStop(stop,color);
   context.fillStyle=wash;context.fillRect(0,0,sheet.width,sheet.height);
+  const sunVector=solar?new THREE.Vector3(...solar.toward).negate().normalize():null;
+  const sunDir=evening?2.391:sunVector?Math.PI+Math.atan2(sunVector.z,sunVector.x):.722;
+  const sunHeight=evening?.31:sunVector?Math.asin(sunVector.y):.77;
   const skyPixels=context.getImageData(0,0,sheet.width,sheet.height),pixels=skyPixels.data;
   for(let y=0;y<sheet.height/2;y++){
     const elev=Math.PI*(.5-y/sheet.height),height=Math.sin(elev),radius=Math.cos(elev)/(.10+height);
@@ -314,8 +385,6 @@ function daylight(evening) {
       const noise=.53*cloudNoise(px,py)+.26*cloudNoise(px*2.12,py*2.12)
                  +.14*cloudNoise(px*4.5,py*4.5)+.07*cloudNoise(px*9.3,py*9.3);
       const alpha=.81*nearHorizon*THREE.MathUtils.smoothstep(noise,.49,.703);
-      const sunDir=evening?2.391:.722;
-      const sunHeight=evening?.31:.77;
       const dot=Math.cos(azimuth-sunDir)*Math.cos(elev)*Math.cos(sunHeight)+height*Math.sin(sunHeight);
       const sun=Math.pow(Math.max(0,dot),22)*.36+Math.pow(Math.max(0,dot),220)*.66+Math.pow(Math.max(0,dot),14500)*1.33;
       const i=(y*sheet.width+x)*4;
@@ -329,11 +398,8 @@ function daylight(evening) {
 function start(){
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance',alpha:false});}
   catch{status('当前浏览器无法启用三维图形。请在支持 WebGL 2 的浏览器中打开。');return false;}
-  const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
-  software=!!(ext&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
-  high=!software&&!pointer.matches;
-  if(high&&renderer.extensions.has("EXT_color_buffer_float"))contactPass=makeContact(renderer);
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?1.55:1.05));
+  if(renderer.extensions.has("EXT_color_buffer_float"))contactPass=makeContact(renderer);
+  renderer.setPixelRatio(Math.max(devicePixelRatio||1,1));
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   scene=new THREE.Scene();
@@ -346,16 +412,17 @@ function start(){
   controls.addEventListener('change',invalidate);
   hemi=new THREE.HemisphereLight();scene.add(hemi);
   key=new THREE.DirectionalLight(0xfff3e7,2.04);key.castShadow=true;
-  key.shadow.mapSize.set(Math.min(renderer.capabilities.maxTextureSize,high?4096:2048),Math.min(renderer.capabilities.maxTextureSize,high?4096:2048));
+  key.shadow.mapSize.set(Math.min(renderer.capabilities.maxTextureSize,4096),Math.min(renderer.capabilities.maxTextureSize,4096));
   key.shadow.normalBias=.14;key.shadow.bias=-.00038;scene.add(key,key.target);
   fill=new THREE.DirectionalLight(0xddedff,.34);fill.position.set(130,65,-95);scene.add(fill);
-  walker=createWalk({cam,canvas,controls,invalidate,leave:openOrbit,light:toggleSun});
-  assets=loadNature(invalidate);scenery=makeScenery();scene.add(scenery);
+  walker=createWalk({cam,canvas,controls,invalidate,leave:openOrbit,light:toggleSun,views});
+  attachCycles(cam,canvas,views,walker);
+  $('cyclesDialog')?.addEventListener('close',invalidate);
   $('walk').onclick=beginWalk;$('orbit').onclick=()=>walker.enabled?walker.exit():moveTo(0);
   $('light').onclick=toggleSun;
   canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate();});
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(raf)cancelAnimationFrame(raf);raf=0;status('三维图形暂时中断，正在等待恢复…');});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;fence=null;if(raf)cancelAnimationFrame(raf);raf=0;status('三维图形暂时中断，正在等待恢复…');});
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;renderer.shadowMap.needsUpdate=true;status('');invalidate();});
   addEventListener('resize',()=>{sizePending=true;invalidate();});
   addEventListener('keydown',e=>{
@@ -375,18 +442,18 @@ function start(){
 }
 async function boot(){
   if(!start())return;
-  const node=$('embedded-model');let b64=node.textContent.trim();node.remove();
+  if(location.protocol==='http:' && location.hostname==='127.0.0.1' && location.hash==='#lx7_front'){
+    fetch('/render',{cache:'no-store'}).then(r=>r.json()).then(({first})=>{
+      if(!/^[0-9a-f]{64}$/.test(first))return;
+      const img=new Image();img.id='opening';img.alt='来秀楼 · Blender 原始渲染';
+      img.onload=()=>{if(document.body.classList.contains('loading'))document.body.append(img);};
+      img.src='/render/'+first+'.png';
+    }).catch(()=>{});
+  }
+  status('正在读取 v7 校园模型…');await yieldPaint();
   try{
-    if(b64){
-      const size=Math.floor(b64.length*3/4)-(b64.endsWith('==')?2:b64.endsWith('=')?1:0);
-      const data=new Uint8Array(size);let offset=0;const chunk=262144;
-      for(let i=0;i<b64.length;i+=chunk){const bin=atob(b64.slice(i,i+chunk));for(let j=0;j<bin.length;j++)data[offset++]=bin.charCodeAt(j);}
-      b64='';await openBuffer(data.buffer);
-    }else{
-      if(location.protocol==='file:'){status('请选择同目录的校园模型 campus.glb。',true);return;}
-      const response=await fetch('./campus.glb',{credentials:'omit'});if(!response.ok)throw Error('模型读取失败');
-      await openBuffer(await response.arrayBuffer());
-    }
+    const bytes=await getModel(status);
+    if(bytes)await openBuffer(bytes);
   }catch(e){showError(e);}
 }
 boot().catch(showError);

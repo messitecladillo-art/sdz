@@ -6,3 +6,6 @@ Thumbs.db
 /out/
 /build/
 
+# Distributed in GitHub Releases
+/campus.glb
+/Danyang-offline.zip

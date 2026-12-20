@@ -32,6 +32,20 @@ def verify(browser, url, offline):
         page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
 
     start = pose()
+    assert start.get('build') == 'danyang-1640-v7' and start['views']=='167'
+    page.keyboard.press('k')
+    page.locator('#shotGroup').select_option('v7')
+    assert page.locator('#shotList .shotRow:visible').count() == 22
+    page.locator('#shotSearch').fill('P128')
+    page.locator('#shotSearch').press('Enter')
+    wait_frame()
+    assert pose()['shot']=='lx7_plate' and abs(float(pose()['eye'])-9.47)<.01
+    page.keyboard.press('g')
+    wait_frame()
+    assert pose()['flying']=='false' and abs(float(pose()['eye'])-9.57)<.1
+    page.keyboard.press('Home')
+    wait_frame()
+    assert pose()['z']==start['z']
     assert abs(float(start['x'])-120.88)<.1 and abs(float(start['z'])-393.1)<.1, start
     assert page.locator('#stops button').count() == page.locator('.mapPin').count() == 14
     page.keyboard.down('Shift')

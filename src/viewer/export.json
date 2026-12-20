@@ -1,0 +1,22 @@
+{
+ "build": "danyang-1640-v7",
+ "sourceSHA256": "2a7eecded2c4b2f65311ac433617a284a5025ec742bc0b65d0c944f0f1ba5240",
+ "full": true,
+ "views": 167,
+ "evaluated": 63,
+ "uniqueTris": 15952817,
+ "uniqueVertices": 26982796,
+ "meshes": 2293,
+ "sceneTris": 12571048,
+ "trees": 1065,
+ "treeParts": 3193,
+ "plantTris": 608281582,
+ "uniqueMeshes": 837,
+ "skipped": {
+  "empty": 1,
+  "offsite": 634,
+  "offsite plant": 96
+ },
+ "blenderMaterials": 2093,
+ "lights": 484
+}

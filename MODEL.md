@@ -1,5 +1,7 @@
 # 新民西路旧址的建模记录
 
+本文是早期底模记录。当前漫游的建模范围、层间连接和统计见 [v7.5 查看器说明](src/viewer/README.md)。
+
 ## 哪些地方能从资料里看见
 
 [分区核对与更新记录](COVERAGE.md)收录本轮照片、航拍时间点、落位判断和证据不足的部位。下表说明整校建模依据。
@@ -34,8 +36,6 @@ blender -b --factory-startup -t 14 --python-exit-code 1 -P src/build.py -- all .
 blender -b --factory-startup -t 10 --python-exit-code 1 -P src/check.py -- ./out
 blender -b --factory-startup -t 14 --python-exit-code 1 -P src/build.py -- render ./out gate,lake,aerial,garden,court,field,gatearch,plan,ball,hall,dusk,south,bridge
 blender -b --factory-startup -t 12 --python-exit-code 1 -P src/bake_walk.py -- ./out/Danyang.blend ./src/viewer/assets
-python src/viewer/pack.py out/campus.glb out/Danyang.html
-python src/viewer/pack.py --index out/index.html
 ```
 
 `draft` 快速试渲染，`glb` 仅导出轻量版，`studio` 生成精细工程及渲染图，`all` 同时建两版，`render` 从已有的工程重渲染。最后一项是以逗号分隔的机位名，填 `none` 时跳过渲染。可选环境变量 `SDZ_WIDTH`、`SDZ_SAMPLES` 控制输出宽度和采样数。兼容的 NVIDIA 显卡可设 `SDZ_DENOISE=OPTIX` 加速降噪。
@@ -50,5 +50,5 @@ python src/viewer/pack.py --index out/index.html
 | 按摆放展开的三角面 | 20,920,363 | 2,960,111 |
 | 预设相机 | 17 | 查看器提供 8 个鸟瞰机位和 14 个步行落脚点 |
 
-查看器源代码、打包及键盘操作见 [查看器说明](src/viewer/README.md)。[离线压缩包](Danyang-offline.zip)中的 HTML 已验证内嵌模型与仓库中的 GLB 逐字节一致。
+查看器源代码、打包及键盘操作见 [查看器说明](src/viewer/README.md)。[离线压缩包](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/Danyang-offline.zip)中的 HTML 已验证内嵌模型与同版本发布的 GLB 逐字节一致。
 
