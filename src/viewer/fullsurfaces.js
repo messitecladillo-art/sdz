@@ -115,7 +115,10 @@ function surfaceTable(materials) {
     const glow=/荧光管/.test(name)&&m.emit>0?[1.288,.946,.663]:m.glow||[0,0,0];
     put(1,[...glow.slice(0,3),m.emit||0]);
     put(2,param);put(3,a);put(4,b);put(5,c);put(6,[coat,cr,thin,m.ior??(kind===10?1.52:1.5)]);
-    put(7,m.rgb?.slice(0,3)||[1,1,1]);
+    const profile=({砂磨石材:1,木作:2,细拉丝:3,釉面:4,粉刷:5,压纹地面:6,镀膜玻璃:7})[m.surface76]||0;
+    if(profile===7 && m.trans===0){coat=Math.max(coat,.39);cr=.12;}
+    if(profile===1||profile===2||profile===4){coat=Math.max(coat,.11);cr=.22;}
+    put(7,[...(m.rgb?.slice(0,3)||[1,1,1]),profile]);
   });
   const t=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.FloatType);
   t.name='V7 · Blender surface parameters';t.needsUpdate=true;
@@ -676,6 +679,74 @@ const fragmentBody= /* glsl */`
     normal=sdzBump(normal,-vViewPosition,sand,.3,.00128);
   }
   #endif
+  // Profile index lives in the previously unused alpha of row seven.
+  // All distances are world metres. Filtered detail is applied over existing finishes.
+  #ifndef SDZ_BOTANY_ONLY
+  int patch76=int(sdzRead(7).w+.1);
+  if(patch76>0){
+    vec2 uv76=abs(fn.z)>.7?wp.xy:vec2(wp.x*fn.y-wp.y*fn.x,wp.z);
+    vec2 footprint=max(fwidth(uv76),vec2(.00001));
+    float px=max(footprint.x,footprint.y);
+    float detail=1.-smoothstep(.0028,.016,px);
+    float coarse=1.-smoothstep(.023,.14,px);
+    float f76=0.;
+    if(patch76==1) {
+      // Pale and dark mineral chips at two scales, kept out of the joints.
+      float chip76=sdzPerlin(wp*122.5+2.);
+      float sand76=sdzPerlin(wp*247.);
+      float dark76=1.-smoothstep(-.34,-.22,chip76);
+      float pale76=smoothstep(.19,.31,chip76);
+      f76=(pale76*.36-dark76*.58+sand76*.37)*detail;
+      float haze76=sdzPerlin(wp*5.6)*coarse;
+      sdzPigment*=vec3(.91,.906,.89)*(1.+f76+.077*haze76);
+      roughnessFactor=clamp(roughnessFactor*.87+.062*f76+.058*haze76,.193,.81);
+      if(sdzKind!=11&&sdzKind!=4)bh+=.12*f76;
+    } else if(patch76==2) {
+      vec2 grain76=uv76*vec2(2.6,17.2);
+      float step76=sdzPerlin(vec3(grain76*.34,2.3));
+      grain76.y+=step76*1.9;
+      float stripe76=sin(grain76.y*7.8+step76)*.085+sdzPerlin(vec3(grain76*vec2(1.,2.4),7.))*.34;
+      f76=coarse*.2*step76+detail*stripe76;
+      sdzPigment*=vec3(1.05,.99,.93)*(1.+f76);
+      roughnessFactor=clamp(roughnessFactor+.14*f76,.205,.77);
+      if(bs==0.){bh=f76;bs=.22;bd=.00048;}
+    } else if(patch76==3) {
+      f76=sdzPerlin(vec3(uv76*vec2(16.,302.),4.))*detail;
+      sdzPigment*=1.+f76*.134;
+      roughnessFactor=clamp(roughnessFactor+.105*f76,.142,.58);
+    } else if(patch76==4) {
+      // Preserve dedicated ceramic grids and existing modelled joints.
+      vec2 tile76=sdzKind==11?sdzArg.xy:sdzKind==5?vec2(.049,.168):vec2(.093);
+      if(sdzKind==4||sdzKind==5||sdzKind==11){
+        float batch76=sdzRandom(vec3(floor(uv76/tile76),31.)).x-.5;
+        f76=batch76*(1.-smoothstep(.24,.91,max(footprint.x/tile76.x,footprint.y/tile76.y)));
+      }
+      float flow76=sdzPerlin(wp*vec3(4.6,4.6,.89));
+      sdzPigment*=1.+f76*.107+.058*flow76;
+      roughnessFactor=clamp(roughnessFactor+.084*f76+.061*flow76,.23,.81);
+    } else if(patch76==5) {
+      float plaster76=sdzPerlin(wp*35.)*detail;
+      float wash76=sdzPerlin(wp*vec3(1.6,1.6,.48))*.115;
+      sdzPigment*=1.+wash76+.12*plaster76;
+      roughnessFactor=clamp(.72+.14*plaster76,.49,.89);
+      if(bs==0.){bh=plaster76;bs=.35;bd=.0018;}
+    } else if(patch76==6) {
+      float fleck76=sdzPerlin(wp*116.)*detail;
+      sdzPigment*=1.+fleck76*.3;
+      roughnessFactor=clamp(roughnessFactor+fleck76*.086,.02,1.);
+    } else if(patch76==7) {
+      float ribbon76=sdzPerlin(wp*vec3(.75,.75,.36));
+      if(sdzPane==0){
+        vec3 v76=normalize(vViewPosition);
+        float fres76=pow(1.-clamp(abs(dot(normal,v76)),0.,1.),3.);
+        sdzPigment=mix(sdzPigment,vec3(.167,.246,.268),fres76*.38);
+        roughnessFactor=clamp(.81*roughnessFactor+.03*ribbon76,.068,.43);
+      }
+      sdzPigment*=1.+.049*ribbon76;
+    }
+  }
+  #endif
+
   if(bs>0.)normal=sdzBump(normal,-vViewPosition,bh,bs,bd);
   diffuseColor.rgb=sdzPigment;
   float sdzR0=0.;

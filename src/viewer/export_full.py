@@ -39,7 +39,7 @@ with source.open('rb') as f:
 sourceHash=sha.hexdigest()
 s.render.use_simplify=False
 dg.update()
-info={'build':s.get('sdz_build'),'sourceSHA256':sourceHash,'full':True,'views':len(views)}
+info={'revision':s.get('sdz_geometry_revision'),'build':s.get('sdz_build'),'sourceSHA256':sourceHash,'full':True,'views':len(views)}
 gl={'asset':{'version':'2.0','generator':'Danyang campus v7 / Blender '+bpy.app.version_string,'extras':info},'scene':0,
     'scenes':[{'name':'省丹中旧校区 · v7','nodes':[]}],'nodes':[],'meshes':[],'materials':[],'accessors':[],'bufferViews':[],'buffers':[]}
 def append(k,v):
@@ -73,7 +73,7 @@ def finish(m):
  elif met>.36:typ=metal
  elif name.startswith('园林写实'):typ=plant
  groups=[n.node_tree.name for n in m.node_tree.nodes if n.type=='GROUP' and n.node_tree] if m and m.use_nodes else []
- return dict(name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
+ return dict(surface76=m.get('sdz_surface76','') if m else '',name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
   role=m.get('sdz_role','') if m else '',tile=('vertical' if m.get('sdz_vertical_tile') else 'square' if m.get('sdz_square_tile') else '') if m else '',nodes=groups,group=typ)
 mats=[finish(None)]+[finish(m) for m in bpy.data.materials]
 matid={m['name']:i for i,m in enumerate(mats)}

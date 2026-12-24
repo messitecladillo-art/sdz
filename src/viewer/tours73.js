@@ -1,3 +1,14 @@
+const added76=[
+  ['wing76','西端楼翼 · 弧阶门厅到两座北梯之间',[[59.4,232.68,.067],[59.4,227.7,.713],[59.4,225.67,.713],[59.4,223.5,.048],[59.4,217.42,.048],[56.98,217.42,.048],[56.98,215.65,.048]],['P351','P084','V010'],[59.4,227.5,1.95]],
+  ['lane76','体育馆 · 看台背巷南口到北端',[[257.55,190.08,.08],[257.55,131.31,.08]],['P177','P168','P039','P229'],[257.82,181.1,1.64]],
+  ['water76','学生食堂 · 北侧洗手廊',[[85.25,104.28,.135],[66.98,104.28,.135]],['V015','CD·bb4271'],[80.33,105.18,1.29]],
+  ['dorm76','北苑宿舍 · 沿宿舍南窗向西',[[79.52,104.28,.135],[66.98,104.28,.135]],['P013','P379','V015'],[72.64,99.43,5.18]],
+  ['south76','文昌苑 · 走上西门退台',[-32.45,-29.58,-28.47,-27.5].map((x,i)=>[187.2+x*Math.cos(8.5*Math.PI/180),370.4+x*Math.sin(8.5*Math.PI/180),i<2?.008:.194]),['P251','P335','P201','P266'],[159.8,366.25,1.77]],
+  ['southwash76','学生食堂 · 南廊与排水沟',[[67.37,135.13,.353],[85.23,135.13,.353]],['V015'],[72.48,134.01,1.38]],
+  ...[114.38,122.23,131.82,137.93].map((x,j)=>['cd76_'+(j+1),'成达楼 · 四层露台进教室 '+(j+1),[[x,114.36,11.20],[x,116.86,11.148]],['CD·f25aa8','CD·98d371','CD·eb1c1d'],[x,116.1,12.48]])
+];
+function new76(add){for(const [key,title,route] of added76)add(key,title,route);}
+
 // Ground-level inspection routes. Metres east, south and above grade.
 // 成达楼两侧首层门厅、两列折梯、贯通平台、各翼内外廊。
 function cd73(add){
@@ -179,8 +190,8 @@ export function east75(add){
 }
 
 export const tours73=[];
-const primary=['north75_2','east75_glass5','fw75_west','fw75_east','fw75_arc','dc75_tower','cd75_side1','east75_dining','east75_turn','bridge_main','bridge_view','bridge_side','bridge_back','court_stair','cd_south','cd_north','dc_west','dc_north','wc_main','wc_south','lib_main','art_main','eng_main'];
-for(const build of [my75,dc75,south75,east75,bridge74,cd73,dc73,wc73,other73])build((id,title,ps)=>{
+const primary=[...added76.map(a=>a[0]),'north75_2','east75_glass5','fw75_west','fw75_east','fw75_arc','dc75_tower','cd75_side1','east75_dining','east75_turn','bridge_main','bridge_view','bridge_side','bridge_back','court_stair','cd_south','cd_north','dc_west','dc_north','wc_main','wc_south','lib_main','art_main','eng_main'];
+for(const build of [new76,my75,dc75,south75,east75,bridge74,cd73,dc73,wc73,other73])build((id,title,ps)=>{
   const priority=primary.indexOf(id);
   const [x,y,z]=ps[0],target=ps.find(([e,s])=>Math.hypot(e-x,s-y)>.2);
   const [e,s,h]=target;
@@ -203,6 +214,7 @@ for(const build of [my75,dc75,south75,east75,bridge74,cd73,dc73,wc73,other73])bu
   if(id==='fw75_arc'){view.refs=['P351','P084','V010'];view.aim=[59.4,227.64,.815];}
   if(id.startsWith('fw75_')&&!/\d$/.test(id)&&id!=='fw75_arc')view.aim=[x,212.92,2.38];
   if(id==='east75_glass5')view.aim=[142.58,217.33,17.17];
+  const added=added76.find(a=>a[0]===id);if(added){view.refs=added[3];view.aim=added[4];}
   tours73.push({view,ps,length,priority:priority<0?100:priority});
 });
 tours73.sort((a,b)=>a.priority-b.priority);

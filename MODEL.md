@@ -1,6 +1,6 @@
 # 新民西路旧址的建模记录
 
-本文是早期底模记录。当前漫游的建模范围、层间连接和统计见 [v7.5 查看器说明](src/viewer/README.md)。
+本文是早期底模记录。当前漫游的建模范围、层间连接和统计见 [v7.6 查看器说明](src/viewer/README.md)。
 
 ## 哪些地方能从资料里看见
 
@@ -50,5 +50,4 @@ blender -b --factory-startup -t 12 --python-exit-code 1 -P src/bake_walk.py -- .
 | 按摆放展开的三角面 | 20,920,363 | 2,960,111 |
 | 预设相机 | 17 | 查看器提供 8 个鸟瞰机位和 14 个步行落脚点 |
 
-查看器源代码、打包及键盘操作见 [查看器说明](src/viewer/README.md)。[离线压缩包](https://github.com/messitecladillo-art/sdz/releases/download/v7.5/Danyang-offline.zip)中的 HTML 已验证内嵌模型与同版本发布的 GLB 逐字节一致。
-
+查看器源代码、打包及键盘操作见 [查看器说明](src/viewer/README.md)。[离线压缩包](https://github.com/messitecladillo-art/sdz/releases/download/v7.6/Danyang-offline.zip)中的 HTML 已验证内嵌模型与同版本发布的 GLB 逐字节一致。

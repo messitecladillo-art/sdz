@@ -71,13 +71,13 @@ function setSky(isEvening){
  $('light').setAttribute('aria-pressed',String(sunset));
  if(!skies[+sunset])skies[+sunset]=daylight(sunset);
  scene.environment=scene.background=skies[+sunset];
- scene.environmentIntensity=sunset?.27:.355;scene.backgroundIntensity=sunset?1.18:1.09;
+ scene.environmentIntensity=sunset?.27:.398;scene.backgroundIntensity=sunset?1.18:1.09;
  renderer.toneMappingExposure=sunset?.93:2**(model?.userData.exposure??-.12);
- hemi.color.set(sunset?0xffedda:0xffddb6);hemi.groundColor.set(sunset?0xab998b:0x8a7463);
- hemi.intensity=sunset?1.03:.83;
+ hemi.color.set(sunset?0xffedda:0xffefdd);hemi.groundColor.set(sunset?0xab998b:0x867d72);
+ hemi.intensity=sunset?1.03:.84;
  key.color.set(sunset?0xffb26f:0xffefd2);key.intensity=sunset?3.49:2.62;
  if(!sunset&&solar){key.color.fromArray(solar.color);key.intensity=solar.energy;}
- fill.color.set(sunset?0x96aed5:0xa5c7fc);fill.intensity=sunset?.54:.22;
+ fill.color.set(sunset?0x96aed5:0xa5c7fc);fill.intensity=sunset?.54:.245;
  if(scene.fog)scene.fog.color.set(sunset?0xf0c9ae:0xc6d9e5);
  refreshSun(true);invalidate();
 }
