@@ -1,23 +1,23 @@
 {
- "revision": "7.6",
+ "revision": "7.7",
  "build": "danyang-1640-v7",
- "sourceSHA256": "82a4536652051ff1aa77120794db81265576871adf476e5c2abea483ca7a1805",
+ "sourceSHA256": "a89ee11d3e30767277c59226bab10d254e5a9247cc72db72b4d5333895f22568",
  "full": true,
  "views": 167,
  "evaluated": 63,
- "uniqueTris": 16238451,
- "uniqueVertices": 27543964,
- "meshes": 2323,
- "sceneTris": 12851306,
+ "uniqueTris": 16328524,
+ "uniqueVertices": 27724371,
+ "meshes": 2338,
+ "sceneTris": 12941379,
  "trees": 1065,
  "treeParts": 3193,
  "plantTris": 608281582,
- "uniqueMeshes": 868,
+ "uniqueMeshes": 883,
  "skipped": {
   "empty": 1,
   "offsite": 634,
   "offsite plant": 96
  },
- "blenderMaterials": 2093,
+ "blenderMaterials": 2121,
  "lights": 484
 }

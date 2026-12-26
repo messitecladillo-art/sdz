@@ -1,3 +1,4 @@
+import {air77} from './air77.js';
 import {tours73} from './tours73.js';
 // These walkable inspection points are independent of the registered Blender cameras.
 // Keep the original source IDs and camera lookup, including render requests, unchanged.
@@ -70,6 +71,7 @@ const make = (tag, cls, label) => {
 };
 const versions = /^(?:gym7_|dc7_|lx7_|w[cy]_\w+7$)/;
 const groups = [
+  ['航拍核验', /^air77_/],
   ['逐层步行', /^walk73_/],
   ['来秀楼上行', /^lx72_/],
   ['教学楼核验', /^verify_/],
@@ -103,7 +105,7 @@ function details(view) {
 }
 
 export function createShots({views, position, choose, close}) {
-  views = [...views,...reviewPoints,...climbViews,...tours73.map(t=>t.view)];
+  views = [...views,...reviewPoints,...climbViews,...tours73.map(t=>t.view),...air77];
   const items = views.map(details);
   const input=$('shotSearch'), filter=$('shotGroup'), list=$('shotList'), cursor=$('shotPin');
   let current=null, results=items, queue=items;
@@ -133,6 +135,7 @@ export function createShots({views, position, choose, close}) {
     b.title=[view.title, view.kind, view.refs.join(' ')].filter(Boolean).join('\n');
     const line = make('span','shotName', title);
     const meta = make('span','shotMeta');
+    if (view.air77) meta.append(make('b','newShot','v7.7'));
     if (view.review) meta.append(make('b','newShot','v7.1'));
     if (recent) meta.append(make('b','newShot','v7'));
     const ids = view.refs.join('  ');

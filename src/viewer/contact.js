@@ -29,19 +29,19 @@ export function makeContact(renderer){
       vec3 c=texture2D(hdr,coord).rgb;
       vec3 P=readPoint(coord);
       float depth=-P.z;
-      if(depth<90.){
+      if(depth<178.){
         vec2 px=1./size;
         vec3 a=readPoint(coord+vec2(px.x,0.))-P,b=P-readPoint(coord-vec2(px.x,0.));
         vec3 d=readPoint(coord+vec2(0.,px.y))-P,e=P-readPoint(coord-vec2(0.,px.y));
         vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(d.z)<abs(e.z)?d:e));
         if(dot(n,P)>0.)n=-n;
-        float radius=clamp(.23+depth*.023,.29,1.48);
-        float range=clamp(size.y*focal.y*.5*radius/max(.1,depth),4.,55.);
+        float radius=clamp(.31+depth*.038,.39,2.6);
+        float range=clamp(size.y*focal.y*.5*radius/max(.1,depth),4.,clamp(size.y*.059,55.,120.));
         float occlusion=0.;
         float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         vec2 v=vec2(cos(6.283185*seed),sin(6.283185*seed));
-        for(int j=0;j<16;j++){
-          float k=(float(j)+.55)/16.;
+        for(int j=0;j<24;j++){
+          float k=(float(j)+.55)/24.;
           vec2 ofst=round(v*(1.14+range*k*k));
           vec3 delta=readPoint(coord+ofst*px)-P;
           float r2=dot(delta,delta)+.000001;
@@ -49,11 +49,11 @@ export function makeContact(renderer){
           occlusion+=facing*(1.-smoothstep(.03,1.,r2/(radius*radius)));
           v=mat2(-.73737,.67549,-.67549,-.73737)*v;
         }
-        c*=1.-clamp(occlusion*.117,0.,.46)*(1.-smoothstep(45.,90.,depth));
+        c*=1.-clamp(occlusion*.097,0.,.57)*(1.-smoothstep(78.,178.,depth));
       }
       vec2 edge=coord-.5;
-      c*=1.035-.32*dot(edge,edge);
-      c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.058);
+      c*=1.021-.36*dot(edge,edge);
+      c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.024);
       gl_FragColor=vec4(max(c,vec3(0.)),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

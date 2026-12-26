@@ -1,6 +1,7 @@
 import views from './views7.json';
 import {applyFullSurfaces} from './fullsurfaces.js';
 import {readFull,getModel} from './fullmodel.js';
+import {air77} from './air77.js';
 import {attachCycles} from './cycles.js';
 const yieldPaint=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
 import {makeContact} from './contact.js';
@@ -71,14 +72,14 @@ function setSky(isEvening){
  $('light').setAttribute('aria-pressed',String(sunset));
  if(!skies[+sunset])skies[+sunset]=daylight(sunset);
  scene.environment=scene.background=skies[+sunset];
- scene.environmentIntensity=sunset?.27:.398;scene.backgroundIntensity=sunset?1.18:1.09;
- renderer.toneMappingExposure=sunset?.93:2**(model?.userData.exposure??-.12);
- hemi.color.set(sunset?0xffedda:0xffefdd);hemi.groundColor.set(sunset?0xab998b:0x867d72);
- hemi.intensity=sunset?1.03:.84;
- key.color.set(sunset?0xffb26f:0xffefd2);key.intensity=sunset?3.49:2.62;
- if(!sunset&&solar){key.color.fromArray(solar.color);key.intensity=solar.energy;}
- fill.color.set(sunset?0x96aed5:0xa5c7fc);fill.intensity=sunset?.54:.245;
- if(scene.fog)scene.fog.color.set(sunset?0xf0c9ae:0xc6d9e5);
+ scene.environmentIntensity=sunset?.27:.401;scene.backgroundIntensity=sunset?1.18:1.09;
+ renderer.toneMappingExposure=sunset?.93:.957*2**(model?.userData.exposure??-.12);
+ hemi.color.set(sunset?0xffedda:0xe8f2ff);hemi.groundColor.set(sunset?0xab998b:0x696c67);
+ hemi.intensity=sunset?1.03:.814;
+ key.color.set(sunset?0xffb26f:0xfff9f1);key.intensity=sunset?3.49:2.62;
+ if(!sunset&&solar){key.color.fromArray(solar.color).lerp(new THREE.Color(0xfffcf8),.695);key.intensity=solar.energy*.858;}
+ fill.color.set(sunset?0x96aed5:0xc9dcf3);fill.intensity=sunset?.54:.246;
+ if(scene.fog)scene.fog.color.set(sunset?0xf0c9ae:0xbccbd5);
  refreshSun(true);invalidate();
 }
 function toggleSun(){setSky(!sunset);}
@@ -238,7 +239,7 @@ function setupLight(){
   key.shadow.camera.updateProjectionMatrix();
   controls.maxDistance=span*5.3;controls.minDistance=Math.max(2.0,span*.008);
   cam.near=Math.max(.09,span/2300);cam.far=span*12+700;cam.updateProjectionMatrix();
-  scene.fog=new THREE.FogExp2(0xdce3dc,.00030*400/span);
+  scene.fog=new THREE.FogExp2(0xdce3dc,.00107);
 }
 function gateLens() {
   const {eye,target}=locations[1],forward=target.clone().sub(eye).normalize();
@@ -369,7 +370,7 @@ function daylight(evening) {
   const sheet=document.createElement('canvas');sheet.width=1536;sheet.height=768;
   const context=sheet.getContext('2d'),wash=context.createLinearGradient(0,0,0,sheet.height);
   const stops=evening?[[0,'#535d91'],[.28,'#8892b8'],[.4,'#efad87'],[.475,'#ffca90'],[.52,'#e4c7aa'],[.68,'#848072'],[1,'#6e655b']]:
-    [[0,'#4c77ac'],[.28,'#729cc9'],[.42,'#a8c5dc'],[.495,'#d1dce0'],[.55,'#bbc5bf'],[.68,'#949c88'],[1,'#777e6e']];
+    [[0,'#537eab'],[.28,'#7e9fbc'],[.42,'#aac2d6'],[.495,'#cfdae5'],[.55,'#bbc5bf'],[.68,'#949c88'],[1,'#777e6e']];
   for(const [stop,color] of stops)wash.addColorStop(stop,color);
   context.fillStyle=wash;context.fillRect(0,0,sheet.width,sheet.height);
   const sunVector=solar?new THREE.Vector3(...solar.toward).negate().normalize():null;
@@ -416,7 +417,7 @@ function start(){
   key.shadow.normalBias=.14;key.shadow.bias=-.00038;scene.add(key,key.target);
   fill=new THREE.DirectionalLight(0xddedff,.34);fill.position.set(130,65,-95);scene.add(fill);
   walker=createWalk({cam,canvas,controls,invalidate,leave:openOrbit,light:toggleSun,views});
-  attachCycles(cam,canvas,views,walker);
+  attachCycles(cam,canvas,[...views,...air77],walker);
   $('cyclesDialog')?.addEventListener('close',invalidate);
   $('walk').onclick=beginWalk;$('orbit').onclick=()=>walker.enabled?walker.exit():moveTo(0);
   $('light').onclick=toggleSun;

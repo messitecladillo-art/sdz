@@ -110,14 +110,17 @@ function surfaceTable(materials) {
         kind=29;param=name.startsWith('环青桥')?[-52.35,-33.22,1]:[-84.50,-62.50,0];
       }
     }
+    if(name.startsWith('屋面卷材·'))kind=30;
     if(name==='成达露台·南侧排窗蓝灰玻璃')coat=.38;
+    if(name.startsWith('顶廊·')){coat=.39;cr=.117;}
     put(0,[kind,m.rough??.5,m.metal??0,m.trans??(kind===10?1:0)]);
     const glow=/荧光管/.test(name)&&m.emit>0?[1.288,.946,.663]:m.glow||[0,0,0];
     put(1,[...glow.slice(0,3),m.emit||0]);
     put(2,param);put(3,a);put(4,b);put(5,c);put(6,[coat,cr,thin,m.ior??(kind===10?1.52:1.5)]);
     const profile=({砂磨石材:1,木作:2,细拉丝:3,釉面:4,粉刷:5,压纹地面:6,镀膜玻璃:7})[m.surface76]||0;
-    if(profile===7 && m.trans===0){coat=Math.max(coat,.39);cr=.12;}
+    if(profile===7 && (m.trans??0)===0){coat=Math.max(coat,.39);cr=.12;}
     if(profile===1||profile===2||profile===4){coat=Math.max(coat,.11);cr=.22;}
+    put(6,[coat,cr,thin,m.ior??(kind===10?1.52:1.5)]);
     put(7,[...(m.rgb?.slice(0,3)||[1,1,1]),profile]);
   });
   const t=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.FloatType);
@@ -592,7 +595,11 @@ const fragmentBody= /* glsl */`
   } else if(sdzKind==10) {
     bh=sdzNoise(wp*vec3(1.62,1.62,.42)*5.08,5.,.68);bs=.12;bd=.00027;
     roughnessFactor=sdzRange(bh,.26,.73,.03,.08);
-    sdzPigment=vec3(.954,.99,1.);
+    float dust77=smoothstep(.51,.75,bh);
+    float rise77=sdzPerlin(wp*vec3(.48,.48,.164));
+    sdzPigment=vec3(.88,.953,.982)*(.998+.024*rise77);
+    roughnessFactor=clamp(roughnessFactor+.075*dust77+.026*rise77,.036,.196);
+    bh+=.042*rise77;
   } else if(sdzKind==11) {
     vec2 tc=vec2(mix(wp.x,wp.y,abs(fn.x)),mix(wp.z,wp.y,abs(fn.z)));
     float seam=sdzJoint(tc,sdzArg.xyz,.46,0.);
@@ -600,6 +607,14 @@ const fragmentBody= /* glsl */`
     float fleck=sdzNoise(wp*61.,3.,.61);
     sdzPigment=mix(sdzPigment*sdzRange(wash,.21,.71,.75,1.05),vec3(.207,.181,.15),.78*seam);
     roughnessFactor=sdzRange(fleck,.2,.8,.32,.56);bh=fleck*.12-seam;bs=.30;bd=.0047;
+    // Ceramic dust in recesses and rain runs below flashings.
+    float width77=max(length(dFdx(tc)),length(dFdy(tc)));
+    float bead77=smoothstep(.48,.77,wash)*(1.-abs(fn.z));
+    float edge77=sdzPerlin(wp*vec3(1.7,1.7,.36));
+    float base77=(1.-smoothstep(.04,.75,abs(wp.z)+.063*edge77))*(1.-abs(fn.z));
+    sdzPigment*=vec3(1.,1.007,1.021)*(1.-.145*bead77-.174*base77+.069*edge77);
+    roughnessFactor=mix(roughnessFactor,.762,clamp(.71*seam+.31*bead77,0.,1.));
+    bh+=.13*(fleck-.5)*(1.-smoothstep(.005,.04,width77));
   } else if(sdzKind==12) {
     bh=sdzNoise(wp*vec3(.84,1.95,1.)*193.,3.,.56);bs=.53;bd=.0067;
     float broad=sdzNoise(wp*.96,5.,.57);
@@ -624,6 +639,8 @@ const fragmentBody= /* glsl */`
     float veins=max(0.,1.-fract((tc.x-edge*.36)*8.)*10.);
     float fac=sdzLeaf.z*.72+sdzSeed*.12+sdzNoise(vec3(tc,0.)*9.,2.4,.5)*.22+mid*.22+veins*.08;
     sdzPigment=mix(sdzRead(3).rgb,sdzRead(4).rgb,clamp(fac,0.,1.));
+    float canopy77=smoothstep(1.7,11.5,wp.z+.46*sdzSeed);
+    sdzPigment*=mix(vec3(.835,.929,.884),vec3(1.025,1.09,1.035),canopy77);
     bh=mid+veins*.25;bs=.14;bd=.00032;
   }
   #ifndef SDZ_BOTANY_ONLY
@@ -643,6 +660,30 @@ const fragmentBody= /* glsl */`
     float variation=grass?.35:.78;
     sdzPigment*=sdzRange(sdzNoise(wp*sdzArg.x,5.,.5),.265,.735,variation,2.-variation);
     bh=sdzNoise(wp*(grass?49.:235.),2.,.5);bs=.27;bd=grass?.011:.002;
+    if(grass) {
+      // Old campus, stadium footage 10–18s. Fade the mowing ridges before aliasing at distance.
+      vec2 pitch77=vec2(wp.x+150.,213.-wp.y);
+      float broad77=sdzNoise(vec3(pitch77*vec2(.115,.081),3.76),4.,.59);
+      float grain77=sdzNoise(vec3(pitch77*vec2(1.52,.95),5.12),2.,.51);
+      float px77=max(fwidth(pitch77.x),fwidth(pitch77.y));
+      float lip77=(grain77-.5)*.24+(broad77-.5)*.49;
+      vec2 d77=abs(pitch77-vec2(217.15,143.25))-vec2(12.45,45.42);
+      float fill77=1.-smoothstep(-.09-px77,.09+px77,max(d77.x,d77.y)+lip77);
+      float wear77=smoothstep(.30,.69,broad77+.39*(grain77-.5));
+      float row77=sin(30.05*pitch77.x+1.86*lip77+.081*pitch77.y)*(1.-smoothstep(.035,.126,px77));
+      float side77=smoothstep(228.6,232.,pitch77.x)+1.-smoothstep(172.,179.,pitch77.x);
+      vec3 dry77=mix(vec3(.143,.172,.038),vec3(.424,.286,.132),wear77);
+      dry77=mix(dry77,vec3(.382,.309,.184),.49*side77);
+      vec3 wet77=mix(vec3(.065,.125,.032),vec3(.142,.244,.059),wear77);
+      vec3 turf77=mix(dry77,wet77,fill77);
+      if(pitch77.y>204.) turf77=mix(vec3(.065,.095,.028),vec3(.205,.245,.08),wear77);
+      // Thin retained pitch markings are only weakly visible on the flight.
+      if(wp.z>.14&&pitch77.y<198.)turf77=mix(turf77,vec3(.54,.54,.35),.13);
+      float tuft77=sdzPerlin(vec3(pitch77*vec2(9.2,5.4),7.7));
+      float blades77=1.+.86*(bh-.5)*(1.-smoothstep(.018,.11,px77))+.265*tuft77*(1.-smoothstep(.064,.245,px77));
+      sdzPigment=turf77*blades77*(.919+.151*grain77+.066*row77*(1.-.83*fill77));
+      bs=.34;bd=.008;roughnessFactor=.925;
+    }
   } else if(sdzKind==21) {
     float stain=sdzNoise(wp*2.8,5.,.74);
     sdzPigment=mix(mix(sdzRead(3).rgb,sdzPigment,sdzRange(stain,.22,.55,0.,1.)),
@@ -669,6 +710,17 @@ const fragmentBody= /* glsl */`
     bs=sdzKind==25?.24:.23;bd=sdzKind==25?.0012:.002;
   } else if(sdzKind==28) {
     bh=sdzNoise(op*3.57,2.6,.5);bs=.156;bd=.0072;
+  } else if(sdzKind==30) {
+    // Granulated roll roofing. Vary the brightness along individual strips.
+    float span77=max(length(dFdx(wp)),length(dFdy(wp)));
+    float close77=1.-smoothstep(.007,.055,span77);
+    float age77=sdzNoise(wp*vec3(.51,1.24,.46),4.,.58);
+    float worn77=sdzPerlin(wp*vec3(.82,6.46,.43));
+    float gran77=sdzPerlin(wp*145.)*close77;
+    float roll77=sdzRandom(vec3(floor(wp.y/.94),floor(wp.x/8.),13.)).x-.5;
+    sdzPigment*=clamp(.93+.78*(age77-.42)+.41*worn77+.35*gran77+roll77*.119,.47,1.56);
+    roughnessFactor=clamp(.837+.23*gran77-.24*(age77-.52),.57,.965);
+    bh=.25*age77+.53*gran77;bs=.27;bd=.006;
   } else if(sdzKind==29) {
     vec2 tc=wp.xy-sdzArg.xy;
     if(sdzArg.z>.5)tc=vec2(-tc.y,tc.x);
@@ -755,6 +807,7 @@ const fragmentBody= /* glsl */`
     float sdzCos=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     float sdzF=sdzR0+(1.-sdzR0)*pow(1.-sdzCos,5.);
     diffuseColor.a=1.-sdzBase.w*(1.-sdzF);
+    diffuseColor.a+=.062*(1.-diffuseColor.a)*(.36+.64*smoothstep(.42,.69,bh));
   }
   if(sdzPane==2){
     diffuseColor.a=.055;

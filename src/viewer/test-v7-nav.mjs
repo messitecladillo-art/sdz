@@ -207,7 +207,7 @@ const {tours73}=await import('./tours73.js');
 assert.equal(new Set(tours73.map(t=>t.view.key)).size,tours73.length);
 for(const {view,ps} of tours73){
  const [x,z,h]=ps[0],start=spawn(x,z,h);
- assert.ok(start&&Math.hypot(start.x+150-x,start.z+213-z,start.y-h)<.04,view.title);
+ assert.ok(start&&Math.hypot(start.x+150-x,start.z+213-z,start.y-h)<.04,view.title+" -> "+xyz(start));
  roundtrip(view.title,ps);
 }
 console.log('Guided routes:',tours73.length);
