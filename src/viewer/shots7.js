@@ -1,3 +1,4 @@
+import {itemShot711,nextItem711} from './itemviews711.js';
 import {air77} from './air77.js';
 import {tours73} from './tours73.js';
 // These walkable inspection points are independent of the registered Blender cameras.
@@ -71,6 +72,9 @@ const make = (tag, cls, label) => {
 };
 const versions = /^(?:gym7_|dc7_|lx7_|w[cy]_\w+7$)/;
 const groups = [
+  ['实物细节', /^air77_near711_/],
+  ['物件近景', /^air77_near710_/],
+  ['实拍精修', /^air77_lit79_/],
   ['光影精修', /^air77_lit_/],
   ['航拍核验', /^air77_/],
   ['逐层步行', /^walk73_/],
@@ -136,7 +140,7 @@ export function createShots({views, position, choose, close}) {
     b.title=[view.title, view.kind, view.refs.join(' ')].filter(Boolean).join('\n');
     const line = make('span','shotName', title);
     const meta = make('span','shotMeta');
-    if (view.air77) meta.append(make('b','newShot',view.light78?'v7.8':'v7.7'));
+    if (view.air77) meta.append(make('b','newShot',view.near711?'v7.11':view.near710?'v7.10':view.light79?'v7.9':view.light78?'v7.8':'v7.7'));
     if (view.review) meta.append(make('b','newShot','v7.1'));
     if (recent) meta.append(make('b','newShot','v7'));
     const ids = view.refs.join('  ');
@@ -157,7 +161,20 @@ export function createShots({views, position, choose, close}) {
     item.button=b;
     list.append(b);
   }
+  const directButton=make('button','shotRow');
+  directButton.id='direct711';
+  directButton.hidden=true;
+  list.prepend(directButton);
+  input.placeholder='搜地点、实拍或构件编号，如 S0001';
   function update(reveal=false) {
+    const direct=itemShot711(input.value);
+    directButton.hidden=!direct;
+    if(direct){
+      directButton.textContent=direct.title+'　进入近景 ↗';
+      directButton.onclick=()=>choose(direct);
+      directButton.onmouseenter=directButton.onfocus=()=>showPin({view:direct});
+      directButton.dataset.key=direct.key;
+    }
     const group=filter.value, query=input.value.trim().split(/\s+/).map(normalize);
     results=[];
     for(const item of items) {
@@ -168,7 +185,13 @@ export function createShots({views, position, choose, close}) {
       if(yes) results.push(item);
     }
     $('shotCount').textContent=results.length+(group==='逐层步行'?' 条路线':' 个机位');
-    $('shotEmpty').hidden=!!results.length;
+    $('shotEmpty').hidden=!!results.length||!!direct;
+    if(direct){
+      $('shotCount').textContent='1 件构件';
+      list.scrollTop=0;
+      showPin({view:direct});
+      return;
+    }
     const focus=reveal&&results.includes(current)?current:results[0];
     list.scrollTop=focus?.button.offsetTop || 0;
     showPin(focus);
@@ -177,8 +200,8 @@ export function createShots({views, position, choose, close}) {
   filter.onchange=()=>update();
   input.onkeydown=e=>{
     if (e.isComposing||e.keyCode===229) return;
-    if(e.key==='Enter'){e.preventDefault();select(results[0]);}
-    if(e.key==='ArrowDown'){e.preventDefault();results[0]?.button.focus();}
+    if(e.key==='Enter'){e.preventDefault();if(!directButton.hidden)directButton.click();else select(results[0]);}
+    if(e.key==='ArrowDown'){e.preventDefault();if(!directButton.hidden)directButton.focus();else results[0]?.button.focus();}
   };
   $('shotReset').onclick=()=>{filter.value=input.value='';update();input.focus();};
   function changeTab(shots,focus=true) {
@@ -201,6 +224,15 @@ export function createShots({views, position, choose, close}) {
   $('tabShots').onclick=()=>changeTab(true);
   $('mapClose').onclick=close;
   function show(view) {
+    if(view?.item711){
+      current={view,title:view.title};
+      $('shotBar').hidden=false;
+      $('shotCaption').textContent=view.title;
+      $('shotName').title=view.title+' · '+view.kind;
+      $('shotDetails').textContent='逐件定位 · 局部推定';
+      $('shotPrev').disabled=$('shotNext').disabled=false;
+      return;
+    }
     current=items.find(x=>x.view===view)||null;
     $('shotBar').hidden=!current;
     if(!current) return;
@@ -215,12 +247,17 @@ export function createShots({views, position, choose, close}) {
     $('shotPrev').disabled=$('shotNext').disabled=queue.length<2;
   }
   function step(dir) {
+    if(current?.view?.item711){
+      choose(nextItem711(current.view.item711,dir));return;
+    }
     if(!current||queue.length<2)return;
     choose(queue[(queue.indexOf(current)+dir+queue.length)%queue.length].view);
   }
   $('shotPrev').onclick=()=>step(-1);
   $('shotNext').onclick=()=>step(1);
   function find(token){
+    const direct=itemShot711(token);
+    if(direct)return direct;
     const s=token.toLowerCase();
     return views.find(v=>v.key.toLowerCase()===s)||
       views.find(v=>v.refs.some(ref=>ref.toLowerCase()===s));

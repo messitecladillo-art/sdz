@@ -14,7 +14,22 @@ if(three)registerHooks({
 const {readFull}=await import('./fullmodel.js');
 const {createTerrain}=await import('./terrain.js');
 const local = new URL('campus.glb',import.meta.url);
-const bytes = readFileSync(process.argv[2]??(existsSync(local)?local:new URL('../../campus.glb',import.meta.url)));
+async function streamed(url){
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Failed to fetch model');
+  const sink=Buffer.allocUnsafeSlow(Number(response.headers.get('content-length')));
+  let offset=0;
+  for await(const block of response.body){sink.set(block,offset);offset+=block.length;}
+  assert.equal(offset,sink.length);return sink;
+}
+const bytes = process.argv[2]?.startsWith('http://127.0.0.1:')?await streamed(process.argv[2]):readFileSync(process.argv[2]??(existsSync(local)?local:new URL('../../campus.glb',import.meta.url)));
+if(process.argv[2]?.startsWith('http://127.0.0.1:')){
+ const {createHash}=await import('node:crypto');
+ const record=JSON.parse(readFileSync(new URL('checksum.json',import.meta.url)));
+ assert.equal(bytes.length,record.bytes);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),record.GLB);
+ console.log('PASS verified HTTP GLB',record.GLB,bytes.length);
+}
 const data=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 assert.equal(bytes.byteOffset,0);
 const gltf=readFull(bytes.buffer,data),{scene}=gltf;
@@ -210,6 +225,18 @@ for(const {view,ps} of tours73){
  assert.ok(start&&Math.hypot(start.x+150-x,start.z+213-z,start.y-h)<.04,view.title+" -> "+xyz(start));
  roundtrip(view.title,ps);
 }
+// V018 courtyard, upper hall, all interior doors and the short flight.
+const palmStair=[[27.243,106.51],[27.243,109.58,.145],[27.243,113.766,1.94],[28.757,113.766,1.94],[28.757,109.121,3.735]];
+const palmHall=[...palmStair,[30.861,109.119,3.735]];
+for(const [name,points] of [
+ ['棕榈小楼上层纱门',palmHall],
+ ['纱门与北窗织物间',[...palmHall,[32.12,109.14],[33.095,109.108],[34.424,109.038,3.735]]],
+ ['纱门与电视间',[...palmHall,[31.733,110.446],[32.293,111.165],[33.12,111.106],[33.995,111.032],[34.927,112.297,3.735]]],
+ ['纱门至书桌',[...palmHall,[31.714,110.425],[32.316,111.252],[32.409,112.725],[31.943,115.852],[31.701,116.473,3.735]]],
+ ['门厅至水池',[...palmHall,[31.388,110.434],[30.951,110.893,3.735]]],
+ ['小楼西侧原房间',[...palmStair,[27.28,109.094],[25.108,109.064],[25.21,112.825],[22.48,115.156,3.735]]],
+ ['小楼二层短梯至盥洗间',[...palmStair,[27.213,109.121,3.735],[27.213,112.483,4.848],[27.274,113.744],[27.834,114.934,4.848]]]
+])roundtrip(name,points);
 console.log('Guided routes:',tours73.length);
 let issues=0;
 for(const [name,start,targets] of buildings){
@@ -369,4 +396,35 @@ console.log('PASS',ranges,'index ranges, full matrix restoration, mirror failure
    clearances.push(h.toFixed(3));
  }
  console.log('PASS thin beam, sideways jump, landing and campus head clearances (m)',clearances.join(' '));
+}
+
+// Additional deck checks on the same verified GLB and collision index.
+{
+function simulate(start,targets,step,label) {
+  const p=spawn(...start);
+  assert.ok(p && dist(p,...start)<.01,label+' start '+xyz(p));
+  for(const [x,z,y] of targets) {
+    const n=Math.ceil(dist(p,x,z)/step),dx=(x-150-p.x)/n,dz=(z-213-p.z)/n;
+    for(let i=0;i<n;i++)nav.move(p,dx,dz);
+    assert.ok(dist(p,x,z)<.03,label+' blocked before '+[x,z]+' at '+xyz(p));
+    if(y!==undefined)assert.ok(Math.abs(p.y-y)<.04,label+' expected y='+y+' got '+xyz(p));
+  }
+}
+
+let count=0,errors=0;
+const check=(from,end,label)=>{
+ for(let step of [.015,.05,.09,.14,.19,.25,.36]){
+   try{simulate(from,[end,from],step,label);count++}
+   catch(e){console.error(e.message);errors++;break}
+ }
+};
+for(let y of [183.13,183.4,183.68]){
+ check([45.65,y,19.47],[102.58,y,19.47],'大成楼顶廊往返 '+y);
+ for(let z of [4.08,7.92,11.76,15.60]){
+   check([100.24,y,z],[102.58,y,z],'大成分层挑台 '+y+'/'+z)
+ }
+}
+console.log(count,'round trips completed, issues',errors)
+assert.equal(errors,0)
+
 }

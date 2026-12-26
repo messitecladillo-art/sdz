@@ -3,7 +3,7 @@ installCampusShadows();
 let wideSun;
 const farFocus=new THREE.Vector3(0,6,5), floorAim=new THREE.Vector3();
 import views from './views7.json';
-import {applyFullSurfaces} from './fullsurfaces.js';
+import {applyFullSurfaces,setDusk79} from './fullsurfaces.js';
 import {readFull,getModel} from './fullmodel.js';
 import {air77} from './air77.js';
 import {attachCycles} from './cycles.js';
@@ -78,18 +78,19 @@ function refreshSun(force=false){
  renderer.shadowMap.needsUpdate=true;
 }
 function setSky(isEvening){
+ setDusk79(isEvening);
  sunset=isEvening;
  $('light').setAttribute('aria-pressed',String(sunset));
  if(!skies[+sunset])skies[+sunset]=makeSky(sunset,sunDirection(sunset,solar));
  scene.environment=scene.background=skies[+sunset];
- scene.environmentIntensity=sunset?.248:.362;scene.backgroundIntensity=sunset?1.085:1.035;
- renderer.toneMappingExposure=sunset?.93:.957*2**(model?.userData.exposure??-.12);
- hemi.color.set(sunset?0xffedda:0xe8f2ff);hemi.groundColor.set(sunset?0xab998b:0x696c67);
- hemi.intensity=sunset?1.03:.814;
- key.color.set(sunset?0xffb26f:0xfff9f1);key.intensity=sunset?3.49:2.62;
+ scene.environmentIntensity=sunset?.208:.362;scene.backgroundIntensity=sunset?1.085:1.035;
+ renderer.toneMappingExposure=sunset?.987:.957*2**(model?.userData.exposure??-.12);
+ hemi.color.set(sunset?0xcedaff:0xe8f2ff);hemi.groundColor.set(sunset?0x867772:0x696c67);
+ hemi.intensity=sunset?.719:.814;
+ key.color.set(sunset?0xffb26f:0xfff9f1);key.intensity=sunset?1.01:2.62;
  if(!sunset&&solar){key.color.fromArray(solar.color).lerp(new THREE.Color(0xfffcf8),.695);key.intensity=solar.energy*.858;}
- fill.color.set(sunset?0x96aed5:0xc9dcf3);fill.intensity=sunset?.54:.246;
- if(scene.fog)scene.fog.color.set(sunset?0xe4b59c:0xcbdbe7);
+ fill.color.set(sunset?0x96aed5:0xc9dcf3);fill.intensity=sunset?.34:.246;
+ if(scene.fog)scene.fog.color.set(sunset?0x8594aa:0xcbdbe7);
  refreshSun(true);invalidate();
 }
 function toggleSun(){setSky(!sunset);}
@@ -164,7 +165,7 @@ function showError(e){
 }
 async function openBuffer(bytes){
   if(new Uint8Array(bytes,0,2)[0]===31){
-    status('正在解压 v7.8 校园模型…');
+    status('正在解压 v7.11 校园模型…');
     if(!globalThis.DecompressionStream)throw Error('此浏览器无法解压模型，请使用新版 Edge 或 Chrome。');
     bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }
@@ -352,7 +353,7 @@ function draw(now){
       let stats;
       if(hdr)stats=contactPass(scene,cam);
       else{renderer.render(scene,cam);stats=renderer.info.render;}
-      Object.assign(canvas.dataset,{revision:'7.8',sunMode:sunset?'evening':'day',shadowLevels:2,shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
+      Object.assign(canvas.dataset,{revision:'7.11',sunMode:sunset?'evening':'day',shadowLevels:2,shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
         x:(cam.position.x+150).toFixed(3),z:(cam.position.z+213).toFixed(3),eye:cam.position.y.toFixed(3),
         yaw:cam.rotation.y.toFixed(4),surface:reflecting?'water':'dry'});
       dirty=false;painted=true;
@@ -427,7 +428,7 @@ async function boot(){
       img.src='/render/'+first+'.png';
     }).catch(()=>{});
   }
-  status('正在读取 v7.8 校园模型…');await yieldPaint();
+  status('正在读取 v7.11 校园模型…');await yieldPaint();
   try{
     const bytes=await getModel(status);
     if(bytes)await openBuffer(bytes);

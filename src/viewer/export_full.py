@@ -21,7 +21,9 @@ def pose(p):
 def world(x):
  return [float(t) for t in x.T.flatten()]
 s.frame_set(48)
-book=json.loads((source.parent/'camera_book.json').read_text('utf8'))
+book_path=source.parent/'camera_book.json'
+if not book_path.exists():book_path=w/'camera_book.json'
+book=json.loads(book_path.read_text('utf-8-sig'))
 cams={o['detail_key']:o for o in s.objects if o.type=='CAMERA' and 'detail_key' in o}
 views=[]
 for row in book:
@@ -77,9 +79,13 @@ def finish(m):
   if not p or p.inputs[key].is_linked:return default
   return round(float(p.inputs[key].default_value),5)
  finish78=m.get('sdz_surface78','') if m else ''
- return dict(ior=specular('IOR',1.5),coat=specular('Coat Weight',0.),coatRough=specular('Coat Roughness',.2),surface78=finish78,surface76=(m.get('sdz_surface76','') or finish78) if m else '',name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
+ return dict(ior=specular('IOR',1.5),coat=specular('Coat Weight',0.),coatRough=specular('Coat Roughness',.2),surface711=m.get("sdz_surface711","") if m else "",surface710=m.get("sdz_surface710","") if m else "",surface79=m.get('sdz_surface79','') if m else '',surface78=finish78,surface76=(m.get('sdz_surface76','') or finish78) if m else '',name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
   role=m.get('sdz_role','') if m else '',tile=('vertical' if m.get('sdz_vertical_tile') else 'square' if m.get('sdz_square_tile') else '') if m else '',nodes=groups,group=typ)
 mats=[finish(None)]+[finish(m) for m in bpy.data.materials]
+from release_bin import FullBIN
+binbuf=FullBIN(w)
+
+assert mats[0]['name']==''
 matid={m['name']:i for i,m in enumerate(mats)}
 groups=np.asarray([m['group'] for m in mats],np.int32);rgb=np.asarray([m['rgb'] for m in mats],np.float32)
 lights=[]
@@ -89,16 +95,19 @@ for o in s.objects:
  l=o.data
  lights.append(dict(name=o.name,matrix=world(ma),pos=list(ma[:3,3]),toward=list(-ma[:3,1]),type=l.type,color=list(l.color),energy=l.energy,
      size=getattr(l,'size',0),sizeY=getattr(l,'size_y',0),shape=getattr(l,'shape',''),spread=getattr(l,'spread',0),angle=getattr(l,'angle',0)))
-gl['scenes'][0]['extras']=dict(materials=mats,lights=lights,world=s.world.name,exposure=s.view_settings.exposure)
+windows711=[]
+for o in s.objects:
+ if 'pane711' in o and not o.hide_render:
+  x,y,z=o.matrix_world.translation
+  n=o.matrix_world.to_3x3().col[0]
+  windows711.append([round(x+150,4),round(213-y,4),round(z,4),o['pane711width'],o['pane711height'],round(n.x),-round(n.y)])
+assert len(windows711)==907
+gl['scenes'][0]['extras']=dict(windows711=windows711,rooms711=json.loads(s['classrooms711']),materials=mats,lights=lights,world=s.world.name,exposure=s.view_settings.exposure)
 cache={};counts=Counter();skipped=Counter();triangles=[];evaluated={};allplants={};inventory=[]
-temp=w/'campus.bin.tmp'
-reserve=12*1024**2
-binbuf=temp.open('wb');binbuf.seek(reserve)
+reserve=0
 def appendbuf(a,target=34962):
- while binbuf.tell()%4:binbuf.write(b'\0')
- b=dict(buffer=0,target=target,byteOffset=binbuf.tell()-reserve,byteLength=a.nbytes)
- binbuf.write(memoryview(np.ascontiguousarray(a)).cast('B'))
- return append('bufferViews',b)
+ pos=binbuf.store(memoryview(np.ascontiguousarray(a)).cast('B'))
+ return append('bufferViews',dict(buffer=0,target=target,byteOffset=pos,byteLength=a.nbytes))
 def attribute(a,ctype,kind,element=False,**kw):
  return append('accessors',dict(bufferView=appendbuf(a,34963 if element else 34962),componentType=ctype,count=len(a),type=kind,**kw))
 def data(arr,prop,shape,dtype=np.float32):
@@ -160,7 +169,7 @@ def geometry(o,me):
  return parts
 def getmesh(o):
  dep=o.evaluated_get(dg);me=dep.data
- code=('mod',o.name) if o.modifiers else ('shared',me.name)
+ code=('710',o.data.name) if o.get('shared_bevel710') else ('mod',o.name) if o.modifiers else ('shared',me.name)
  if code in cache:return cache[code]
  parts=geometry(o,me)
  if not parts:
@@ -207,10 +216,7 @@ length=binbuf.tell()-reserve;binbuf.close()
 info.update(counts);info.update(uniqueMeshes=len(gl['meshes']),skipped=dict(skipped),blenderMaterials=len(mats)-1,lights=len(lights))
 gl['buffers']=[dict(byteLength=length)]
 j=json.dumps(gl,ensure_ascii=False,separators=(',',':'),allow_nan=False).encode('utf8');j+=b' '*(-len(j)%4)
-assert len(j)<=reserve-28
-j=j.ljust(reserve-28,b' ')
-with temp.open('r+b') as f:
- f.write(struct.pack('<4s4I',b'glTF',2,28+len(j)+length,len(j),0x4E4F534A));f.write(j);f.write(struct.pack('<II',length,0x004e4942))
-temp.replace(w/'campus.glb')
+header=struct.pack('<4s4I',b'glTF',2,28+len(j)+length,len(j),0x4E4F534A)+j+struct.pack('<II',length,0x004e4942)
+binbuf.finish(header,length)
 write('export.json',info)
-print(info,'MB',round((len(j)+length)/1e6,2),'export seconds',round(time.time()-start,1))
+print(info,'MB',round((len(header)+length)/1e6,2),'export seconds',round(time.time()-start,1))

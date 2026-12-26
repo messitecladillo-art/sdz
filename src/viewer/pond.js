@@ -17,7 +17,7 @@ export function makePond(root,clock,hdr=false){
  if(!surface.geometry.boundingBox)surface.geometry.computeBoundingBox();
  const bounds=surface.geometry.boundingBox.clone().applyMatrix4(surface.matrixWorld);
  let hasImage=false;
- mat.customProgramCacheKey=()=> 'yan-pond-78';
+ mat.customProgramCacheKey=()=> 'yan-pond-79';
  mat.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,{uWaterTime:clock,uRefl:{value:target.texture},uReflMat:{value:matrix},uBlend:visible});
    shader.vertexShader='varying vec3 vWave;\n'+shader.vertexShader.replace('#include <project_vertex>',
@@ -52,6 +52,10 @@ export function makePond(root,clock,hdr=false){
       float border78=min(min(source.x,source.y),min(1.-source.x,1.-source.y));
       vec2 uv=clamp(source+diff78*smoothstep(0.,.019,border78),vec2(.0001),vec2(.9999));
       vec3 reflection=texture2D(uRefl,uv).rgb;
+      // Preserve a thin caustic streak at grazing incidence for HDR shore lights.
+      vec2 dv=vec2(.00019*waveDir.x,.0015+.0009*horizon78);
+      vec3 streak=(texture2D(uRefl,uv+dv).rgb+texture2D(uRefl,uv-dv).rgb)*.5;
+      reflection+=max(vec3(0.),streak-vec3(1.))*.135;
       float fr=.02037+.97963*pow(horizon78,5.);
       float blend=(.145+.815*fr)*uBlend;
       vec3 jade=outgoingLight*vec3(.74,.93,.85)+vec3(.005,.015,.012);

@@ -1,3 +1,4 @@
+import {putRooms711} from './aperture711.js';
 import * as THREE from 'three';
 
 // Drop-in V7 path, same WebGL2 and Three r169 interface as fullsurfaces.js.
@@ -54,7 +55,9 @@ const brickColors = {
 };
 const color = hex => new THREE.Color('#'+hex).toArray();
 
-function surfaceTable(materials) {
+const dusk79={value:0};
+export function setDusk79(evening){dusk79.value=Number(evening);}
+function surfaceTable(materials,rooms711,windows711) {
   const rows=8, width=256, height=Math.ceil(materials.length/width)*rows;
   const data=new Float32Array(width*height*4);
   materials.forEach((m,i)=>{
@@ -110,12 +113,15 @@ function surfaceTable(materials) {
         kind=29;param=name.startsWith('环青桥')?[-52.35,-33.22,1]:[-84.50,-62.50,0];
       }
     }
+    if(name.startsWith('浮床·菖蒲叶色'))thin=.32;
     if(name.startsWith('屋面卷材·'))kind=30;
     if(name==='成达露台·南侧排窗蓝灰玻璃')coat=.38;
     if(name.startsWith('顶廊·')){coat=.39;cr=.117;}
     put(0,[kind,m.rough??.5,m.metal??0,m.trans??(kind===10?1:0)]);
     const glow=/荧光管/.test(name)&&m.emit>0?[1.288,.946,.663]:m.glow||[0,0,0];
-    put(1,[...glow.slice(0,3),m.emit||0]);
+    // Flag the diffuser and new fixture lamps per material, including merged meshes.
+    const lamp=name.startsWith('夜景79')?12:name==='Bridge79/opal'?8:name==='图书馆·阅览灯片'?1.35:0;
+    put(1,[...glow.slice(0,3),lamp?-m.emit*lamp:m.emit||0]);
     put(2,param);put(3,a);put(4,b);put(5,c);
     const profiles={砂磨石材:1,木作:2,细拉丝:3,釉面:4,粉刷:5,压纹地面:6,镀膜玻璃:7,织物:8,烤漆:9,黑板:10};
     const profile=profiles[m.surface78]||profiles[m.surface76]||0;
@@ -124,9 +130,13 @@ function surfaceTable(materials) {
     if(profile===9){coat=Math.max(coat,.16);cr=m.coatRough??.255;}
     const ior=Number.isFinite(m.ior)&&m.ior>1?m.ior:(kind===10?1.52:1.5);
     put(6,[coat,cr,thin,ior]);
-    put(7,[...(m.rgb?.slice(0,3)||[1,1,1]),profile]);
+    const layers79={'沿水石刻': 1, '林下卵石': 2, '砖面水痕': 3, '清漆木理': 4, '石面潮斑': 5, '墙粉颗粒': 6, '手触金属': 7, '路面骨料': 8};
+    put(7,[...(m.rgb?.slice(0,3)||[1,1,1]),profile+32*(layers79[m.surface79]||0)+512*({ply:1,upright:2,hide:3,ink:4,alloy:5,boot:6,paper:7,enamel:8}[m.surface710]||0)+8192*({board:1,slate:2,powder:3,copper:4,nickel:5,reed:6,marble:7,cotton:8,brick:9,lacquer:10,paperwhite:11,watermark:12,blade:13}[m.surface711]||0)]);
   });
-  const t=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.FloatType);
+  const gallery711=putRooms711(data,materials,rooms711,windows711);
+  const t=new THREE.DataTexture(gallery711.data,width,gallery711.data.length/(4*width),THREE.RGBAFormat,THREE.FloatType);
+  t.userData={offset711:gallery711.offset,rooms:gallery711.rooms,windows:gallery711.windowCount};
+  Object.assign(globalThis.document?.getElementById("view")?.dataset||{},{litRooms711:gallery711.rooms,litWindows711:gallery711.windowCount});
   t.name='V7 · Blender surface parameters';t.needsUpdate=true;
   return t;
 }
@@ -206,12 +216,15 @@ function areaClusters(source,terrain,intensity) {
     const u=new THREE.Vector3().fromArray(l.matrix,0).normalize().multiplyScalar(w*.5);
     const v=new THREE.Vector3().crossVectors(axis,u).normalize().multiplyScalar(d*.5);
     const bounds=rooms.get(l) || (() => {
-      const floor=actualFloor(l,terrain);
-      const penumbra=Math.min(5,Math.max(1.8,(y-floor)*1.1));
+      const floor=l.name.startsWith('夜景79')?
+        (/南门/.test(l.name)?-.10:/阅览/.test(l.name)?y-3.75:/檐灯/.test(l.name)?6.98:-1.39):
+        actualFloor(l,terrain);
+      const strip79=l.name.startsWith('夜景79')&&floor===-1.39;
+      const penumbra=strip79?6.4:Math.min(5,Math.max(1.8,(y-floor)*1.1));
       const rx=Math.abs(u.x)+Math.abs(v.x)+penumbra;
       const rz=Math.abs(u.z)+Math.abs(v.z)+penumbra;
       const ry=Math.abs(u.y)+Math.abs(v.y);
-      return [x-rx,floor,z-rz,x+rx,y+ry+(axis.y>-.95?penumbra:0),z+rz];
+      return [x-rx,floor,z-rz,x+rx,y+ry+(strip79?4.8:axis.y>-.95?penumbra:0),z+rz];
     })();
     const grid=grids[+(Math.abs(x)>400||y< -30||Math.abs(z)>450)],{lo,hi}=grid;
     grid.count++;
@@ -220,7 +233,7 @@ function areaClusters(source,terrain,intensity) {
     const radiance=l.energy/(pi*w*d*(disk?pi/4:1));
     fields.push({bounds,grid,values:[x,y,z,Math.cos((l.spread||pi)*.5),
       ...axis.toArray(),bounds[1], ...u.toArray(),bounds[4], ...v.toArray(),+disk,
-      ...color.map(c=>c*radiance),rooms.has(l)?.085:Math.min(1.45,Math.max(.35,.28*(y-bounds[1]))),
+      ...color.map((c,i)=>c*radiance*(i===0&&l.name.startsWith('夜景79')?-1:1)),rooms.has(l)?.085:Math.min(1.45,Math.max(.35,.28*(y-bounds[1]))),
       bounds[0],bounds[2],bounds[3],bounds[5]]});
   }
   // Packed CSR grid. Keep every light ID even in heavily overlapping clusters.
@@ -346,10 +359,22 @@ vec3 sdzAreaIrradiance(vec3 p,vec3 n) {
     float depth=-dot(d,forward.xyz);
     vec2 dist=min(p.xz-bounds.xy,bounds.zw-p.xz);
     float edge=min(dist.x,dist.y);
-    if(p.y<forward.w||p.y>halfU.w||depth<.0001||edge<=0.)continue;
+    if(p.y<forward.w||p.y>halfU.w||edge<=0.)continue;
+    // Shallow amber spill from the coping hitting rough stone and water.
+    // Area radiance times emitter width gives power per unit length.
+    if(sdzDusk79>.5&&abs(forward.w+1.39)<.001){
+      vec3 watts79=abs(sdzLightData(indexL+4).rgb)*length(halfU.xyz)*length(sdzLightData(indexL+3).xyz)*12.56637;
+      float bounce79=.115*smoothstep(0.,2.,edge)*smoothstep(0.,1.,halfU.w-p.y);
+      irradiance+=watts79*bounce79*(.45+.55*max(dot(n,normalize(d)),0.))/(.72+dot(d,d));
+    }
+    if(depth<.0001)continue;
     float spread=depth/max(length(d),.0001);
     if(spread<source.w)continue;
     vec4 halfV=sdzLightData(indexL+3),lum=sdzLightData(indexL+4);
+    if(lum.r<0.){
+      if(sdzDusk79<.5)continue;
+      lum.r=-lum.r;
+    }
     float fade=smoothstep(0.,lum.w,edge)*smoothstep(0.,.03,p.y-forward.w);
     vec3 integral=sdzSolidAngle(d,halfU.xyz,halfV.xyz,halfV.w>.5);
     irradiance+=lum.rgb*(fade*max(dot(n,integral),0.));
@@ -362,6 +387,11 @@ const areaLight= /* glsl */`
     vec3 sdzNN=normalize((vec4(normal,0.)*viewMatrix).xyz);
     vec3 sdzE=sdzAreaIrradiance(vec3(wp.x,wp.z,-wp.y),sdzNN);
     reflectedLight.directDiffuse+=sdzE*material.diffuseColor*RECIPROCAL_PI;
+    #ifndef SDZ_BOTANY_ONLY
+    vec3 view711=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz);
+    vec3 b711=sdzRoom711(wp,sdzNN,view711,material.roughness,material.specularColor,reflectedLight.directDiffuse,reflectedLight.indirectDiffuse,reflectedLight.indirectSpecular);
+    reflectedLight.indirectSpecular+=b711;
+    #endif
   }
 `;
 
@@ -395,6 +425,7 @@ const vertexBody = /* glsl */`
 `;
 
 const fragmentHeader = /* glsl */`
+uniform float sdzDusk79;
 uniform highp sampler2D sdzSurface;
 #ifdef SDZ_LATTICE_CACHE
   uniform highp usampler2D sdzLattice;
@@ -529,6 +560,83 @@ vec3 sdzPebble(vec2 uv,out float relief,out float stoneRough) {
 }
 `;
 
+const apertures711 = /* glsl */`#ifndef SDZ_BOTANY_ONLY
+// sdzRoomOffset starts after the retained 8-row material palette. CSR
+// lookup uses school plan metres (east, south, height).
+uniform highp int sdzRoomOffset;
+vec4 sdzMeta711(int index711){
+  int i=sdzRoomOffset+index711;
+  return texelFetch(sdzSurface,ivec2(i&255,i>>8),0);
+}
+vec3 sdzRoom711(vec3 wp711,vec3 N,vec3 V,float rough,vec3 F0,inout vec3 diffuse, inout vec3 ambient, inout vec3 env){
+ vec3 P=vec3(wp711.x+150.,213.-wp711.y,wp711.z);
+ ivec3 bin711=ivec3(floor((P-vec3(0.,60.,-2.))/2.9));
+ if(any(lessThan(bin711,ivec3(0)))||any(greaterThanEqual(bin711,ivec3(80,96,9))))return vec3(0.);
+ vec4 lk=sdzMeta711(bin711.x+80*(bin711.y+96*bin711.z));
+ if(lk.y<.5)return vec3(0.);
+ for(int row711=0;row711<int(lk.y);row711++){
+   int id711=int(sdzMeta711(int(lk.x)+(row711>>2))[row711&3]);
+   vec4 ctr=sdzMeta711(id711),dim=sdzMeta711(id711+1);
+   vec3 D=P-ctr.xyz;
+   vec2 gap=dim.xy-abs(D.xy);
+   float nearWall=min(gap.x,gap.y);
+   float roof=ctr.w-P.z;
+   if(nearWall<-.025||D.z<-.035||roof<-.027)continue;
+   vec4 panes711=sdzMeta711(id711+2);
+   float u=dim.z<.5?D.x:D.y;
+   float v=(dim.z<.5?D.y:D.x)*dim.w;
+   float dt=max(.01,panes711.x-v);
+   vec3 dU=dim.z<.5?vec3(1,0,0):vec3(0,0,1);
+   vec3 dV=dim.z<.5?vec3(0,0,dim.w):vec3(dim.w,0,0);
+   float opening=0.,image711=0.;
+   vec3 r=reflect(-V,N);
+   float denom=dot(r,dV),range=dt/max(denom,.001);
+   vec2 hit=vec2(u+range*dot(r,dU),D.z+range*r.y);
+   float spread=.012+min(2.3,rough*rough*(.082+range*.44));
+   for(int j=0;j<int(panes711.y);j++){
+     vec4 wnd=sdzMeta711(id711+3+j);
+     vec2 mid=(wnd.xz+wnd.yw)*.5,hw=(wnd.yw-wnd.xz)*.5;
+     vec2 offset=mid-vec2(u,D.z);
+     vec3 delta=dV*dt+dU*offset.x+vec3(0.,offset.y,0.);
+     float d2=dot(delta,delta)+.2;
+     float ndl=dot(N,delta)*inversesqrt(d2);
+     opening+=4.*hw.x*hw.y*(.29+.71*max(0.,ndl))*dt*inversesqrt(d2)/(d2+.61*dot(hw,hw));
+     if(denom>.02&&rough<.75){
+       vec2 m=abs(hit-mid)-hw;
+       float ap=1.-smoothstep(-spread,spread,max(m.x,m.y));
+       float mullion=min(abs(hit.x-mid.x),abs(hit.y-mid.y-hw.y*.51));
+       float edge=mix(.46,1.,smoothstep(.009,.018+spread*.32,mullion));
+       image711+=ap*edge;
+     }
+   }
+   // Truncated cosine response and a shallow, warm floor return.
+   float sun711=1.-sdzDusk79;
+   float occlusion=mix(.64,1.,smoothstep(-.02,.465,nearWall));
+   occlusion*=mix(.75,1.,smoothstep(-.02,.396,roof));
+   occlusion*=mix(.78,1.,smoothstep(.023,.493,D.z));
+   float sky=min(1.14,1.-exp(-opening*1.58));
+   float aperture=sky*sun711;
+   float coverage=smoothstep(-.03,.07,nearWall);
+   vec3 indirect711=mix(vec3(.427,.405,.39),vec3(.628,.617,.615),sun711)
+     +vec3(.52,.628,.749)*aperture+vec3(.119,.077,.036)*max(-N.y,0.);
+   ambient*=mix(vec3(1.),indirect711*occlusion,coverage);
+   env*=mix(1.,(.32+.53*aperture+.17*sun711)*occlusion,coverage);
+   float bounce=(.035+.057*sky)*(.48+.52*max(N.y,0.));
+   diffuse*=mix(1.,.902+.104*occlusion,coverage);
+   // Screen-independent aperture reflections are traced to each measured
+   // opening. The edge spread follows microfacet roughness and path length.
+   float nv=clamp(dot(N,V),.0,1.);
+   vec3 fresnel711=F0+(1.-F0)*pow(1.-nv,5.);
+   vec3 sky711=mix(vec3(.084,.113,.18),vec3(1.31,1.53,1.79),sun711);
+   float attenuation=max(0.,1.-smoothstep(.16,.72,rough));
+   float flash=min(1.,image711)*attenuation*smoothstep(.04,.48,denom);
+   return coverage*(sky711*fresnel711*flash*1.57+occlusion*diffuse*bounce);
+ }
+ return vec3(0.);
+}
+#endif
+
+`;
 const fragmentBody= /* glsl */`
   vec4 sdzBase=sdzRead(0), sdzLight=sdzRead(1), sdzArg=sdzRead(2), sdzFinish=sdzRead(6);
   #ifdef SDZ_PROVEN_KIND
@@ -537,7 +645,7 @@ const fragmentBody= /* glsl */`
     int sdzKind=int(sdzBase.x);
   #endif
   roughnessFactor=sdzBase.y;metalnessFactor=sdzBase.z;
-  totalEmissiveRadiance=sdzLight.rgb*sdzLight.w;
+  totalEmissiveRadiance=sdzLight.rgb*(sdzLight.w<0.?-sdzLight.w*mix(.002,1.,sdzDusk79):sdzLight.w);
   vec3 sdzPigment=diffuseColor.rgb;
   #ifndef USE_COLOR
     sdzPigment=sdzRead(7).rgb;
@@ -747,7 +855,8 @@ const fragmentBody= /* glsl */`
   // Profile index lives in the previously unused alpha of row seven.
   // All distances are world metres. Filtered detail is applied over existing finishes.
   #ifndef SDZ_BOTANY_ONLY
-  int patch76=int(sdzRead(7).w+.1);
+  int code79=int(sdzRead(7).w+.1), layer79=(code79/32)%16, surface710=(code79/512)%16,surface711=code79/8192;
+  int patch76=code79%32;
   if(patch76>0){
     vec2 uv76=abs(fn.z)>.7?wp.xy:vec2(wp.x*fn.y-wp.y*fn.x,wp.z);
     vec2 footprint=max(fwidth(uv76),vec2(.00001));
@@ -833,6 +942,210 @@ const fragmentBody= /* glsl */`
       if(bs==0.){bh=raw78;bs=.27;bd=.000089*resolved78;}
     }
   }
+    // Underlying v7.6-8 ceramic, aggregate and varnish models remain active.
+    // The high bits index the same world-space tints and scales as Blender.
+    if(layer79!=0) {
+      vec3 rate79,low79,mid79,high79;
+      float depth79,contrast79;
+      if(layer79==1){
+        rate79=vec3(3.3,3.3,3.9);low79=vec3(0.209,0.228,0.158);mid79=vec3(0.756,0.731,0.671);high79=vec3(1.14,1.11,1.07);
+        depth79=0.00127;contrast79=0.26;
+      }
+      else if(layer79==2){
+        rate79=vec3(1.6,1.6,2.4);low79=vec3(0.088,0.075,0.057);mid79=vec3(0.317,0.277,0.239);high79=vec3(0.585,0.553,0.461);
+        depth79=0.00072;contrast79=0.29;
+      }
+      else if(layer79==3){
+        rate79=vec3(5.8,5.8,0.73);low79=vec3(0.604,0.571,0.498);mid79=vec3(0.947,0.933,0.91);high79=vec3(1.05,1.05,1.02);
+        depth79=9.1e-05;contrast79=0.138;
+      }
+      else if(layer79==4){
+        rate79=vec3(1.66,1.61,13.2);low79=vec3(0.524,0.411,0.358);mid79=vec3(0.924,0.898,0.862);high79=vec3(1.12,1.085,1.03);
+        depth79=9.7e-05;contrast79=0.202;
+      }
+      else if(layer79==5){
+        rate79=vec3(1.32,1.32,1.71);low79=vec3(0.421,0.407,0.384);mid79=vec3(0.861,0.843,0.808);high79=vec3(1.07,1.053,1.023);
+        depth79=0.000411;contrast79=0.414;
+      }
+      else if(layer79==6){
+        rate79=vec3(5.9,5.9,5.43);low79=vec3(0.76,0.738,0.72);mid79=vec3(0.975,0.97,0.947);high79=vec3(1.068,1.065,1.061);
+        depth79=0.000181;contrast79=0.105;
+      }
+      else if(layer79==7){
+        rate79=vec3(7.8,8.6,8.0);low79=vec3(0.736,0.702,0.64);mid79=vec3(0.952,0.939,0.911);high79=vec3(1.082,1.067,1.053);
+        depth79=1.3e-05;contrast79=0.314;
+      }
+      else {
+        rate79=vec3(1.03,1.03,2.25);low79=vec3(0.403,0.366,0.327);mid79=vec3(0.896,0.871,0.847);high79=vec3(1.16,1.159,1.141);
+        depth79=0.00068;contrast79=0.327;
+      }
+
+      vec3 p79=wp*rate79;
+      float width79=max(length(dFdx(p79)),length(dFdy(p79)));
+      float damp79=sdzPerlin(p79);
+      float fines79=sdzPerlin(p79*3.97+1.613);
+      float amount79=.5+.20*damp79*(1.-smoothstep(.3,1.10,width79))+.109*fines79*(1.-smoothstep(.08,.27,width79));
+      vec3 tint79=amount79>.5?mix(mid79,high79,clamp((amount79-.5)/.27,0.,1.)):
+                              mix(low79,mid79,clamp((amount79-.245)/.255,0.,1.));
+      if(layer79==1){
+        float ripple79=sdzNoise(wp*19.6,2.25,.63);
+        float lichen79=(1.-smoothstep(.247,.376,amount79+.23*(ripple79-.5)));
+        float tidemark79=1.-smoothstep(-1.23,-.76,wp.z+.11*fines79);
+        tint79*=mix(vec3(1.),vec3(.57,.605,.451),max(lichen79,tidemark79));
+        tint79*=1.+.68*(ripple79-.5);
+        roughnessFactor*=1.-tidemark79*.26;
+      }
+      if(layer79==2){
+        // Dark paths under the trees show damp margins and a brighter worn centre.
+        float rim79=smoothstep(.48,1.194,abs(wp.y+62.5));
+        tint79*=mix(vec3(1.05,1.025,1.),vec3(.569,.578,.47),rim79);
+      }
+      sdzPigment*=tint79;
+      roughnessFactor=clamp(roughnessFactor+(amount79-.50)*contrast79,.055,.98);
+      if(width79<.18 && bs==0.){bh=amount79;bs=.39;bd=depth79;}
+    }
+  // Fine-scale colour and roughness. Object grain with slow world variation
+  // breaks repetition without baking light into a texture. Filter against pixel footprint.
+  if(surface710>0){
+    float step710=max(length(dFdx(op)),length(dFdy(op)));
+    float amt710=1.-smoothstep(.0018,.013,step710);
+    float fine710=1.-smoothstep(.00052,.0029,step710);
+    if(amt710>0.){
+      vec3 key710=vec3(.1,1.42,.35)*sdzPerlin(wp*.73);
+      float cloud710=sdzPerlin(wp*7.1);
+      float detail710=0.,relief710=.00002,light710=.12,scat710=.08;
+      if(surface710==1||surface710==2){
+        // One long-grain coordinate frame per piece. Suppress the crossing
+        // bands of older coatings where the camera can resolve veneer pores.
+        vec3 p710=surface710==1?op.xzy:op.xyz;
+        vec3 base710=sdzRead(7).rgb;
+        sdzPigment=mix(sdzPigment,base710*vec3(.942,.909,.876),amt710*.77);
+        float sweep710=sdzPerlin(p710*vec3(3.1,4.2,.84)+key710);
+        float bend710=sdzPerlin(p710*vec3(19.,28.,2.3)+.73*key710);
+        p710.xy+=vec2(.014,.012)*sweep710+vec2(.0025,.003)*bend710;
+        float fibre710=sdzPerlin(p710*vec3(136.,143.,4.4)+key710);
+        float ring710=sin(598.*length(p710.xy+vec2(.819,1.243))+2.06*fibre710+.9*bend710);
+        float late710=smoothstep(.25,.98,ring710);
+        float pore710=sdzPerlin(p710*vec3(724.,655.,62.));
+        float grain710=sdzPerlin(p710*vec3(267.,222.,7.8)+key710);
+        detail710=(.61*fibre710+.35*bend710+.30*sweep710+.25*grain710+(.39-late710)*.225)*amt710+.43*pore710*fine710;
+        relief710=.000083;light710=surface710==2?.493:.382;scat710=.17;
+        sdzPigment*=vec3(1.)+cloud710*vec3(.065,.101,.132)*amt710;
+        roughnessFactor=mix(roughnessFactor,.402+roughnessFactor*.075,.47*amt710);
+      }else if(surface710==3){
+        float crease710=sdzPerlin(op*vec3(133.,133.,185.)+.7*cloud710);
+        float pore710=sdzPerlin(op*vec3(523.,508.,561.));
+        detail710=amt710*.46*crease710+fine710*(.81*pore710-.33*abs(crease710));
+        light710=.265;scat710=.192;relief710=.000168;
+        // Polished seams glint more strongly than the broad leather panels.
+        roughnessFactor=mix(roughnessFactor,.236+roughnessFactor*.243,.63*amt710);
+      }else if(surface710==5){
+        vec3 q710=abs(fn.z)>.6?wp.xzy:wp;
+        float brushed710=sdzPerlin(q710*vec3(491.,410.,13.));
+        float sm710=sdzPerlin(wp*35.);
+        detail710=brushed710*fine710+.52*sm710*amt710;
+        light710=.117;scat710=.192;relief710=.000011;
+      }else if(surface710==7){
+        float sheets710=sdzPerlin(op*vec3(26.,23.,709.));
+        detail710=sheets710*fine710+.3*cloud710*amt710;
+        light710=.26;relief710=.00003;
+      }else{
+        float speck710=sdzPerlin(op*(surface710==8?134.:243.));
+        detail710=(.26*cloud710+.61*speck710)*amt710;
+        relief710=surface710==6?.000133:surface710==8?.000044:.000015;
+        light710=surface710==6?.22:.137;scat710=.143;
+      }
+      sdzPigment*=1.+light710*detail710;
+      roughnessFactor=clamp(roughnessFactor-scat710*detail710,.068,.979);
+      normal=sdzBump(normal,-vViewPosition,detail710,.475,relief710);
+    }
+  }
+  // Substrate responses are specified in metres. Coarse grime, fibre and
+  // grazing highlights vary independently. Keep the earlier layers and
+  // anti-alias all new detail against the local-space pixel footprint.
+  if(surface711>0){
+    float px711=max(length(dFdx(op)),length(dFdy(op)));
+    float med711=1.-smoothstep(.005,.036,px711);
+    float fine711=1.-smoothstep(.00055,.0045,px711);
+    float grain711=1.-smoothstep(.0018,.011,px711);
+    if(med711>0.){
+      float cloud=sdzPerlin(wp*3.73+vec3(.027,1.66,-.295));
+      vec3 qc=op+vec3(.0012,.002,.0015)*cloud;
+      float micron=0.,amp=.000075,sc=.17,pig=.134;
+      if(surface711==1){
+        // Board felt, broad eraser sweeps and chalk residue along the bottom.
+        vec2 q=vec2(abs(fn.x)>abs(fn.y)?wp.y:wp.x,wp.z);
+        float wash=sdzPerlin(vec3(q*vec2(.6,8.4),1.41)+cloud*.22);
+        float powder=sdzPerlin(qc*63.);
+        float swipe=sdzPerlin(vec3(q*vec2(1.9,49.)+wash*1.64,.59));
+        float trace=smoothstep(.04,.57,wash+.48*cloud+.11*swipe);
+        sdzPigment+=vec3(.018,.022,.021)*trace*med711;
+        micron=med711*(.7*wash+.39*cloud)+grain711*(.52*swipe+.38*powder)+fine711*.4*sdzPerlin(qc*327.);
+        pig=.188;sc=.16;amp=.000065;
+      }else if(surface711==2){
+        vec3 p=wp*vec3(3.1,3.4,5.6);
+        float split=sdzPerlin(p*vec3(2.11,2.41,6.2)+.38*cloud);
+        float mica=sdzPerlin(qc*58.6);
+        float cut=1.-smoothstep(.041,.165,abs(sdzPerlin(p*1.64)+.13*split));
+        micron=med711*(.57*cloud+.56*split-.43*cut)+grain711*mica*.74+fine711*.39*sdzPerlin(qc*308.);
+        amp=.0015;sc=.305;pig=.449;
+        sdzPigment*=vec3(1.)+med711*vec3(.107,.078,.021)*cloud;
+      }else if(surface711==4||surface711==5){
+        vec3 p=surface711==4?qc.yzx:qc.xzy;
+        float brush=sdzPerlin(p*vec3(419.,455.,5.6));
+        float mill=sdzPerlin(p*vec3(111.,134.,6.7)+cloud*.14);
+        micron=brush*fine711*.85+.61*mill*grain711+.37*cloud*med711;
+        amp=.000018;sc=.186;pig=.127;
+      }else if(surface711==6||surface711==13){
+        float striation=sdzPerlin(qc*vec3(76.,72.,6.));
+        micron=grain711*(striation+.63*cloud)+fine711*sdzPerlin(qc*vec3(345.,325.,12.1));
+        amp=.000112;sc=.159;pig=.226;
+      }else if(surface711==7){
+        float chip=abs(sdzPerlin(qc*vec3(131.,107.,127.)));
+        float quartz=smoothstep(.316,.52,chip);
+        float mineral=sdzPerlin(qc*46.);
+        micron=med711*.28*cloud+grain711*(.5*mineral+.51*quartz)+fine711*.62*sdzPerlin(qc*366.);
+        sdzPigment*=1.+(.042-quartz*.238)*grain711;
+        amp=.000315;sc=.25;pig=.21;
+      }else if(surface711==8){
+        vec2 p=(abs(fn.z)>.73?wp.xy:vec2((abs(fn.x)>abs(fn.y)?wp.y:wp.x),wp.z))*273.;
+        float weft=cos(6.2832*p.y+.46*sin(p.x*1.7));
+        float warp=cos(6.2832*p.x+.48*sin(p.y*1.4));
+        float fleck=sdzPerlin(op*vec3(69.,93.,71.));
+        micron=.55*cloud*med711+.45*fleck*grain711+.21*(weft+warp)*fine711;
+        amp=.00023;sc=.14;pig=.217;
+      }else if(surface711==9){
+        float kiln=sdzPerlin(wp*vec3(9.6,8.73,12.14));
+        micron=(.193*cloud+.182*kiln)*med711+.34*sdzPerlin(qc*48.)*grain711+.32*sdzPerlin(qc*278.)*fine711;
+        amp=.00021;sc=.153;pig=.151;
+      }else if(surface711==10){
+        // Unwrapped grain on the polished rail, end grain in the stem.
+        vec3 p=abs(fn.z)>.64?op.xzy:op.xyz;
+        float bend=sdzPerlin(p*vec3(5.3,9.7,.91));
+        p.xy+=.013*bend+.002*cloud;
+        float ribbon=sdzPerlin(p*vec3(47.,52.,2.69));
+        float strand=sdzPerlin(p*vec3(166.,151.,5.69)+vec3(.36*cloud));
+        float ring=sin(403.*length(p.xy+vec2(1.91,1.21))+2.85*ribbon+.81*strand);
+        micron=med711*(.58*ribbon+.425*bend)+grain711*(.148*ring+.57*strand)+fine711*.52*sdzPerlin(p*vec3(536.,548.,31.));
+        amp=.000097;sc=.153;pig=.355;
+      }else if(surface711==11){
+        micron=.47*cloud*med711+fine711*sdzPerlin(qc*vec3(21.,22.,595.));
+        amp=.000025;sc=.102;pig=.112;
+      }else if(surface711==12){
+        float streak=sdzPerlin(wp*vec3(13.,13.,.67)+.17*cloud);
+        micron=(.26*cloud+.74*streak)*med711+.38*sdzPerlin(qc*49.)*grain711;
+        amp=.000003;sc=.081;pig=.036;
+      }else{
+        micron=cloud*.24*med711+sdzPerlin(qc*161.)*.56*grain711+sdzPerlin(qc*452.)*.38*fine711;
+        amp=.000067;sc=.153;pig=.135;
+      }
+      sdzPigment=max(vec3(0.),sdzPigment*(1.+micron*pig));
+      roughnessFactor=clamp(roughnessFactor+micron*sc,.048,.996);
+      normal=sdzBump(normal,-vViewPosition,micron,.46,amp);
+    }
+  }
+
+
   #endif
 
   if(bs>0.)normal=sdzBump(normal,-vViewPosition,bh,bs,bd);
@@ -884,7 +1197,7 @@ const physical= /* glsl */`
   if(sdzKind==15)material.specularColor*=.56;
   #ifdef USE_SHEEN
     #ifndef SDZ_BOTANY_ONLY
-      if(patch76==8){
+      if(patch76==8||surface711==8){
         material.sheenColor=.12*sdzPigment;
         material.sheenRoughness=.825;
       }
@@ -989,7 +1302,9 @@ function makeMaterial(source,geometry,table,areas,optim) {
   }
   m.customProgramCacheKey=()=> 'sdz-v78-blender-surfaces-cached';
   m.onBeforeCompile=shader=>{
+    shader.uniforms.sdzDusk79=dusk79;
     shader.uniforms.sdzSurface={value:table};
+    shader.uniforms.sdzRoomOffset={value:table.userData.offset711};
     if(m.defines.SDZ_LATTICE_CACHE)shader.uniforms.sdzLattice={value:optim.lattice};
     shader.uniforms.sdzUsesUV={value:!!geometry.attributes.uv};
     shader.uniforms.sdzPane={value:name==='Glass'?1:name==='GlassClear'?2:0};
@@ -998,7 +1313,7 @@ function makeMaterial(source,geometry,table,areas,optim) {
       .replace('#include <common>','#include <common>\n'+vertexHeader)
       .replace('#include <project_vertex>','#include <project_vertex>\n'+vertexBody);
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\n'+fragmentHeader+(areas?areaHeader:''))
+      .replace('#include <common>','#include <common>\n'+fragmentHeader+apertures711+(areas?areaHeader:''))
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+fragmentBody)
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n'+physical)
       .replace('#include <lights_fragment_begin>',shadowedLeafLight())
@@ -1014,7 +1329,7 @@ export function applyFullSurfaces(model,renderer,{terrain,areaIntensity=1}={}) {
   const materials=model.userData?.materials;
   if(!materials?.length)throw new Error('缺少 v7 Blender 材质索引');
   const areas=areaClusters(model.userData.lights,terrain,areaIntensity);
-  const table=surfaceTable(materials), cache=new Map(), restore=new Map();
+  const table=surfaceTable(materials,model.userData.rooms711,model.userData.windows711), cache=new Map(), restore=new Map();
   const proofs=new WeakMap(),masks=new Map(),optim={lattice:null};
   function assign(src,g) {
     if(!src||src.name==='Water375845')return src;

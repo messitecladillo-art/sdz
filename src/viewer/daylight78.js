@@ -69,7 +69,7 @@ const smooth=THREE.MathUtils.smoothstep;
 export function makeSky(evening,light){
   const w=2048,h=1024,buffer=new Uint16Array(w*h*4);
   const az=Math.atan2(light.z,light.x),alt=Math.asin(light.y);
-  const stops=(evening?[[0,'#464e88'],[.205,'#747fa8'],[.372,'#db9589'],[.462,'#ffbc82'],[.506,'#d3ab95'],[.65,'#807976'],[1,'#564d43']]:
+  const stops=(evening?[[0,'#1b2a59'],[.205,'#354e82'],[.372,'#736991'],[.462,'#f3a373'],[.506,'#c98e79'],[.65,'#807976'],[1,'#564d43']]:
    [[0,'#406da1'],[.265,'#76a2c9'],[.402,'#acc9dc'],[.495,'#d9e2e9'],[.55,'#b9c3bd'],[.68,'#899786'],[1,'#6b7462']])
     .map(([v,c])=>[v,new THREE.Color(c)]);
   const white=evening?[1,.594,.35]:[1,.984,.97];
@@ -93,6 +93,14 @@ export function makeSky(evening,light){
       let r=c.r,g=c.g,b0=c.b;
       if(up>0.){
         const separation=Math.max(0,1.-s-u*offset[x]);
+        // A warm western horizon and cooler scattered light opposite the sunset.
+        const blueHour=evening?1.-smooth(offset[x],.27,.954):0;
+        if(evening){
+          const band=1.-smooth(up,-.07,.79);
+          r+=(.019+.089*band-r)*blueHour;
+          g+=(.046+.148*band-g)*blueHour;
+          b0+=(.131+.214*band-b0)*blueHour;
+        }
         const px=cs[x]*range+14.38,py=sn[x]*range*.83+8.63;
         const field=cloud(px,py);
         const optical=blend*smooth(field,.507,.685);
@@ -101,10 +109,10 @@ export function makeSky(evening,light){
         const shade=.81+.41*edge+.25*glint+.16*noise(px*7,py*8);
         const glow=smooth(up,0,.073)*(.35*glint+.54*Math.exp(-separation*85.)+1.16*Math.exp(-separation*1440.)+
           14.8*(1.-smooth(separation,.000006,.000024)))*(1.-.80*optical);
-        const level=shade*optical*(evening?.754:1.09);
-        r=r*(1-optical)+white[0]*level+glow*warm[0];
-        g=g*(1-optical)+white[1]*level+glow*warm[1];
-        b0=b0*(1-optical)+white[2]*level+glow*warm[2];
+        const level=shade*optical*(evening?.459-.272*blueHour:1.09);
+        r=r*(1-optical)+(white[0]-.51*blueHour)*level+glow*warm[0];
+        g=g*(1-optical)+(white[1]+.05*blueHour)*level+glow*warm[1];
+        b0=b0*(1-optical)+(white[2]+.64*blueHour)*level+glow*warm[2];
       }
       const i=4*((h-1-y)*w+x);
       buffer[i]=toHalf(r);buffer[i+1]=toHalf(g);buffer[i+2]=toHalf(b0);buffer[i+3]=15360;

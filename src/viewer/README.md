@@ -1,4 +1,16 @@
-# 省丹中旧校区 · v7.8 完整几何漫游
+# 省丹中旧校区 · v7.11 完整几何漫游
+
+按 **K** 选择「实物细节」可看 71 处近景。输入物件编号后回车，或按「定位」进入单件视角，左右切换同类物件。试试 **D0023** 的球锁、**S0023** 的封边和铆钉、**B2471** 的木椅靠背。回到正常行走时可按 **R** 复位。
+
+| 编号 | 模型中可查看的对象 | 数量 |
+|---|---|---:|
+| D0001–D0321 | 门扇、把手和锁具 | 321 |
+| S0001–S7857 | 课桌椅与办公席位 | 7,857 |
+| B0001–B2471 | 阅览、餐厅、看台等其他座具 | 2,471 |
+
+本版补入棕榈院小楼折返梯和室内陈设、阅读角、黑板、窗扣、灯扇与园林局部。入口右手起步的楼梯按连续视频调整，红线广场旁保留二层平接连廊。模型共 10,649 个可定位编号。编号用于检索模型，近景采用悬停相机。小楼楼号、部分尺寸、报告厅座位布局和南苑木凳样式含推定。
+
+### v7.8 光影与园林
 
 按 **K** 选择“光影精修”，可查看 47 个机位。试试宿舍区的林间小路、成达楼西草坪和砚池。按 **L** 切换日间与暮色，也可在网址末尾加上 `#air77_lit_dorm_path`、`#air77_lit_cd6_grass` 或 `#air77_lit_evenpond`。
 
@@ -22,7 +34,7 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 
 ## 使用方法
 
-下载 [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/Danyang-offline.zip)，解压后双击 HTML。离线包已内嵌完整的校内几何。需要自行部署时，另取 [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/campus.glb) 放在仓库根目录，与 `index.html` 同级。可在根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，访问 [本机预览](http://127.0.0.1:8000/)。
+下载 [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/Danyang-offline.zip)，解压后双击 HTML。离线包已内嵌完整的校内几何。需要自行部署时，另取 [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/campus.glb) 放在仓库根目录，与 `index.html` 同级。可在根目录运行 `python -m http.server 8000 --bind 127.0.0.1`，访问 [本机预览](http://127.0.0.1:8000/)。
 
 在地址末尾加上 `#air77_ring`、`#air77_laixiu` 或 `#air77_track`，可直接查看圆洞廊、来秀楼或田径场。大成楼顶廊及挑台分层通过 105 次往返测试。
 
@@ -42,7 +54,7 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 
 `export_full.py` 使用 Blender 依赖图求值网格，保留建筑倒角、场地、底景、街景、树木原始枝叶、绿篱和落叶。重复物体共享网格和原始变换。用于检查的场外研究单元保留在 .blend，不虚构校内位置。模型来源和三角面数量记录于 `export.json`。
 
-实时版用 WebGL 2 读取原始三角面、法线、UV、材质编号、逐叶色调及灯光参数。校内场景展开共 627,390,381 个三角面，含 1,065 组植被。网页始终保留完整树冠、枝叶、倒角和纹理，分辨率取设备原生像素比（至少 1）。完整画面需要较多内存和显存，鸟瞰及长视距可能降低帧率。碰撞判定与渲染网格分开计算。实时着色器和阴影贴图与 Cycles 路径追踪存在差别，按原始材质节点核对时以 Blender 原图为准。原实拍定位中的推定标注仍然保留。
+实时版用 WebGL 2 读取原始三角面、法线、UV、材质编号、逐叶色调及灯光参数。校内场景展开共 682,848,981 个三角面，含 1,065 组植被。网页始终保留完整树冠、枝叶、倒角和纹理，分辨率取设备原生像素比（至少 1）。完整画面需要较多内存和显存，鸟瞰及长视距可能降低帧率。碰撞判定与渲染网格分开计算。实时着色器和阴影贴图与 Cycles 路径追踪存在差别，按原始材质节点核对时以 Blender 原图为准。原实拍定位中的推定标注仍然保留。
 
 ## 漫游性能
 
@@ -70,9 +82,9 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 
 ## 本版通行检查
 
-v7.8 对 266 条通路和 48 条来秀楼分段路线各做 15 种步长的往返验证。现版 GLB 的 SHA‑256 为 `03fedc13685837f893ad2d5719c769f8bb95499902fd26f49d155d3045034317`。
+v7.11 对 273 条通路和 48 条来秀楼分段路线各做 15 种步长的往返验证。现版 GLB 的 SHA‑256 为 `283f89131b5ac653fd1b2c93f13f7daaebd2be739e22789458e2b2c263838b4a`。
 
-修正前 GLB 的 SHA‑256 为 `1450c42d1bdbbc02e71b32b0aaecbeb3dbb77cfc050c3439a5dd91ccdfbd6626`。导航检查覆盖 167 个机位、14 个地图入口和 150 次路线模拟。
+以完整 GLB 测试 167 个记录机位、14 个地图入口及 150 次路线模拟，另测了 105 次外挑平台往返。编号测试单独核对全部 10,649 个构件视角、首尾切换和全角输入。
 
 ## 构建与测试
 
@@ -89,6 +101,9 @@ python -X utf8 src/viewer/pack.py campus.glb 漫游.html
 esbuild src/viewer/viewer.js --bundle --minify --format=iife --target=es2020 --legal-comments=inline --outfile=src/viewer/viewer.bundle.js
 node --expose-gc src/viewer/test-v7-nav.mjs
 node --expose-gc src/viewer/test-deck77.mjs
+node src/viewer/test-items711.mjs
 ```
 
-浏览器回归脚本 `src/viewer/test_walk.py` 还需要 Playwright、Chromium 和下载到仓库根目录的 `Danyang-offline.zip`。制作端使用 Blender 4.3.2 和 `export_full.py` 导出，版本和三角面统计见 [export.json](export.json)。
+浏览器回归脚本 `src/viewer/test_walk.py` 还需要 Playwright、Chromium 和下载到仓库根目录的 `Danyang-offline.zip`。版本和三角面统计见 [export.json](export.json)。
+
+在已有对应 Blender 总模型的情况下，使用 Blender 4.3.2 后台运行 `export_full.py`。仓库中的 `release_bin.py` 可独立写出完整几何，无需旧版本的离线网页。它只复用逐字节一致的缓冲区。重导出的缓冲次序可与发布附件不同，下载校验应使用发布附件本身。

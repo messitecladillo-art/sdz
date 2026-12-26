@@ -2,13 +2,27 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园三维复原
 
-**[下载离线漫游包（401 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/Danyang-offline.zip)**　·　[完整校内 GLB（1.36 GB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/campus.glb)　·　[发布记录](https://github.com/messitecladillo-art/sdz/releases/tag/v7.8)　·　[查看器说明](src/viewer/README.md)
+**[下载离线漫游包（483 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/Danyang-offline.zip)**　·　[完整校内 GLB（1.63 GB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/campus.glb)　·　[发布记录](https://github.com/messitecladillo-art/sdz/releases/tag/v7.11)　·　[查看器说明](src/viewer/README.md)
 
-体验漫游只需下载离线包，解压后用 Chrome 或 Edge 打开里面的 HTML。按 **K** 搜索“大成楼圆洞廊”“来秀楼屋顶”“图书馆南门”或“田径场”。
+体验漫游只需下载离线包，解压后用 Chrome 或 Edge 打开里面的 HTML。按 **K** 可以按地点或物件编号查找。
 
 部署静态站点时，将本版 `campus.glb` 下载到与 `index.html` 相同的目录。GitHub 的源码压缩包不包含这两个大型下载文件。仓库中的 [SHA256SUMS](SHA256SUMS) 可核对下载结果。
 
-## v7.8 完整校园漫游
+## v7.11 完整校园漫游
+
+![九处模型近景](src/viewer/assets/closeups711.jpg)
+
+按 **K** 选择「实物细节」可看 71 处近景。输入物件编号后回车，或按「定位」进入单件视角，左右切换同类物件。试试 **D0023** 的球锁、**S0023** 的封边和铆钉、**B2471** 的木椅靠背。回到正常行走时可按 **R** 复位。
+
+| 编号 | 模型中可查看的对象 | 数量 |
+|---|---|---:|
+| D0001–D0321 | 门扇、把手和锁具 | 321 |
+| S0001–S7857 | 课桌椅与办公席位 | 7,857 |
+| B0001–B2471 | 阅览、餐厅、看台等其他座具 | 2,471 |
+
+本版补入棕榈院小楼折返梯和室内陈设、阅读角、黑板、窗扣、灯扇与园林局部。入口右手起步的楼梯按连续视频调整，红线广场旁保留二层平接连廊。模型共 10,649 个可定位编号。编号用于检索模型，近景采用悬停相机。小楼楼号、部分尺寸、报告厅座位布局和南苑木凳样式含推定。
+
+### v7.8 光影与园林
 
 按 **K** 选择“光影精修”，可查看 47 个机位。试试宿舍区的林间小路、成达楼西草坪和砚池。按 **L** 切换日间与暮色，也可在网址末尾加上 `#air77_lit_dorm_path`、`#air77_lit_cd6_grass` 或 `#air77_lit_evenpond`。
 
@@ -39,7 +53,7 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 按 **K** 选“来秀楼上行”，从“门口大楼梯”点击“沿楼梯走到五楼”。全程按步行碰撞行进。拖动视角或按移动键可随时接管，按 **R** 回起点。一层东侧短阶和一层西梯也能跟走。上行分组共设 11 个视角，楼梯走向和尺寸含推定。
 
 
-校园漫游采用 Blender 总模型 v7.8 的校内建筑及陈设。按 **K** 可搜索原有 167 个机位，选“教学楼核验”可另看 10 个修正位置。按 **G** 在飞行与步行间切换，飞行时按 **E** 上升、**Q** 下降。机位注明层位示意或位置推定时，实际开间和楼层仍以实拍证据为准。
+校园漫游采用 Blender 总模型 v7.11 的校内建筑及陈设。按 **K** 可搜索原有 167 个机位，选“教学楼核验”可另看 10 个修正位置。按 **G** 在飞行与步行间切换，飞行时按 **E** 上升、**Q** 下降。机位注明层位示意或位置推定时，实际开间和楼层仍以实拍证据为准。
 
 场外研究单元保留在 Blender 总模型。本版网页保留校内树冠的逐叶几何、建筑倒角、落叶和街景。实时画面用 WebGL 着色。发布包只含静态漫游，制作工作站的 Blender 渲染服务未随包提供。根目录的 Danyang.blend、渲染图册和下方截图保留早期版本，电影工程单独列在下方。
 
@@ -125,8 +139,8 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 | 文件 | 用途 |
 | --- | --- |
 | [Danyang.blend](Danyang.blend) | Blender 4.5 LTS 精细版，按片区分集合，带 17 个相机、程序材质和日光环境。默认以实体模式打开，可按数字键盘 0 看相机，F12 渲染。 |
-| [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/campus.glb) | v7.8 校内模型，保留立面、铭文和室内陈设，保留原树叶和倒角，附带材质和灯光参数。可导入支持 glTF 2.0 的软件。 |
-| [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.8/Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
+| [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/campus.glb) | v7.11 校内模型，保留立面、铭文和室内陈设，保留原树叶和倒角，附带材质和灯光参数。可导入支持 glTF 2.0 的软件。 |
+| [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
 | [index.html](index.html) | 静态站点入口，同目录下放置 campus.glb。直接双击此分离版时，可把 GLB 拖入页面。 |
 | [guide.html](guide.html) · [images](images/) | 11 处渲染机位导览、全校鸟瞰与正投影总图。 |
 | [src](src/) | 生成脚本、复核脚本、查看器源码、打包器及 [Three.js 许可](src/viewer/LICENSE-three.txt)。 |

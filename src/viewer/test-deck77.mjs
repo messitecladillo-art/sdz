@@ -14,7 +14,15 @@ if(three)registerHooks({
 const {readFull}=await import('./fullmodel.js');
 const {createTerrain}=await import('./terrain.js');
 const local = new URL('campus.glb',import.meta.url);
-const bytes = readFileSync(process.argv[2]??(existsSync(local)?local:new URL('../../campus.glb',import.meta.url)));
+async function streamed(url){
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Failed to fetch model');
+  const sink=Buffer.allocUnsafeSlow(Number(response.headers.get('content-length')));
+  let offset=0;
+  for await(const block of response.body){sink.set(block,offset);offset+=block.length;}
+  assert.equal(offset,sink.length);return sink;
+}
+const bytes = process.argv[2]?.startsWith('http://127.0.0.1:')?await streamed(process.argv[2]):readFileSync(process.argv[2]??(existsSync(local)?local:new URL('../../campus.glb',import.meta.url)));
 const data=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)));
 assert.equal(bytes.byteOffset,0);
 const gltf=readFull(bytes.buffer,data),{scene}=gltf;
