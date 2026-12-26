@@ -330,6 +330,7 @@ export function createWalk({cam,canvas,controls,invalidate,leave,light,views=[]}
  }
  function goShot(view,remember=true){
    if(!enabled||!nav||!view)return;
+   if(view.light78 && view.evening!==($('light').getAttribute('aria-pressed')==='true'))light();
    const [x,y,z]=view.eye,[tx,ty,tz]=view.aim;
    feet.set(x-150,z-eyeHeight,y-213);
    yaw=Math.atan2(x-tx,y-ty);

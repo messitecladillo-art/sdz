@@ -59,7 +59,7 @@ const style = `
 @media(pointer:coarse) and (max-height:600px){.walk #cyclesBar{left:auto;right:14px;top:74px}}
 `;
 const idOk = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-const startup = '请双击本机的“启动校园漫游_v7.7.cmd”，在打开的网页中使用 Blender 渲染。';
+const startup = '请双击本机的“启动校园漫游_v7.8.cmd”，在打开的网页中使用 Blender 渲染。';
 const sizes = (w,h) => w+' × '+h;
 const coords = ([x,y,z]) => [x-150,z,y-213];
 
@@ -174,7 +174,7 @@ export function attachCycles(cam,canvas,views,walker){
     const a=request.aspect,dim=a>=1?sizes(3840,Math.round(3840/a)):sizes(Math.round(3840*a),3840);
     mode='details';
     display(caption(request.cameraKey),dim+' · 16 位 PNG · Cycles 512 采样上限',
-      info||'使用本机 v7.7 完整场景的灯光、材质和景深。渲染可能需要几分钟，已有同视角原图会直接打开。',false,'渲染当前视角');
+      info||'使用本机 v7.8 完整场景的灯光、材质和景深。渲染可能需要几分钟，已有同视角原图会直接打开。',false,'渲染当前视角');
   }
   function fail(note){
     mode='error';

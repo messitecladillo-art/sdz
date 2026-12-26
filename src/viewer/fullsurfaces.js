@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Drop-in V7 path, same WebGL2 and Three r169 interface as fullsurfaces.js.
-// No geometry, visibility, depth format, MSAA, lighting or AO settings change.
+// No geometry, visibility, depth format, MSAA or AO settings change.
 
 // Blender V7 exports scene-wide material indices. A single lookup keeps every
 // original pigment, BSDF and finish even when one primitive spans many rooms.
@@ -116,11 +116,14 @@ function surfaceTable(materials) {
     put(0,[kind,m.rough??.5,m.metal??0,m.trans??(kind===10?1:0)]);
     const glow=/荧光管/.test(name)&&m.emit>0?[1.288,.946,.663]:m.glow||[0,0,0];
     put(1,[...glow.slice(0,3),m.emit||0]);
-    put(2,param);put(3,a);put(4,b);put(5,c);put(6,[coat,cr,thin,m.ior??(kind===10?1.52:1.5)]);
-    const profile=({砂磨石材:1,木作:2,细拉丝:3,釉面:4,粉刷:5,压纹地面:6,镀膜玻璃:7})[m.surface76]||0;
+    put(2,param);put(3,a);put(4,b);put(5,c);
+    const profiles={砂磨石材:1,木作:2,细拉丝:3,釉面:4,粉刷:5,压纹地面:6,镀膜玻璃:7,织物:8,烤漆:9,黑板:10};
+    const profile=profiles[m.surface78]||profiles[m.surface76]||0;
     if(profile===7 && (m.trans??0)===0){coat=Math.max(coat,.39);cr=.12;}
     if(profile===1||profile===2||profile===4){coat=Math.max(coat,.11);cr=.22;}
-    put(6,[coat,cr,thin,m.ior??(kind===10?1.52:1.5)]);
+    if(profile===9){coat=Math.max(coat,.16);cr=m.coatRough??.255;}
+    const ior=Number.isFinite(m.ior)&&m.ior>1?m.ior:(kind===10?1.52:1.5);
+    put(6,[coat,cr,thin,ior]);
     put(7,[...(m.rgb?.slice(0,3)||[1,1,1]),profile]);
   });
   const t=new THREE.DataTexture(data,width,height,THREE.RGBAFormat,THREE.FloatType);
@@ -597,7 +600,9 @@ const fragmentBody= /* glsl */`
     roughnessFactor=sdzRange(bh,.26,.73,.03,.08);
     float dust77=smoothstep(.51,.75,bh);
     float rise77=sdzPerlin(wp*vec3(.48,.48,.164));
-    sdzPigment=vec3(.88,.953,.982)*(.998+.024*rise77);
+    // The per-vertex linear RGB is the surveyed glass tint, even for
+    // fully transmitting materials. Keep the low-frequency surface variation.
+    sdzPigment*=.998+.024*rise77;
     roughnessFactor=clamp(roughnessFactor+.075*dust77+.026*rise77,.036,.196);
     bh+=.042*rise77;
   } else if(sdzKind==11) {
@@ -635,13 +640,21 @@ const fragmentBody= /* glsl */`
     else sdzPigment=mix(mix(a,b,sdzRange(bh,.27,.50,0.,1.)),c,sdzRange(bh,.50,.72,0.,1.));
   } else if(sdzKind==15) {
     vec2 tc=sdzLeaf.xy;
-    float edge=abs(tc.y-.5), mid=max(0.,1.-edge*49.);
-    float veins=max(0.,1.-fract((tc.x-edge*.36)*8.)*10.);
-    float fac=sdzLeaf.z*.72+sdzSeed*.12+sdzNoise(vec3(tc,0.)*9.,2.4,.5)*.22+mid*.22+veins*.08;
+    // Fade subpixel veins into their area means instead of aliasing as the
+    // camera moves. The original leaf tint and all near detail remain.
+    vec2 leafPixel=fwidth(tc);
+    float edge=abs(tc.y-.5), phase=(tc.x-edge*.36)*8.;
+    float midRaw=max(0.,1.-edge*49.), veinRaw=max(0.,1.-fract(phase)*10.);
+    float midBlur=smoothstep(.012,.061,leafPixel.y), veinBlur=smoothstep(.05,.48,fwidth(phase));
+    float mid=mix(midRaw,1./49.,midBlur), veins=mix(veinRaw,.05,veinBlur);
+    float flecks=mix(sdzNoise(vec3(tc,0.)*9.,2.4,.5),.5,smoothstep(.036,.18,max(leafPixel.x,leafPixel.y)));
+    float fac=sdzLeaf.z*.72+sdzSeed*.12+flecks*.22+mid*.22+veins*.08;
     sdzPigment=mix(sdzRead(3).rgb,sdzRead(4).rgb,clamp(fac,0.,1.));
     float canopy77=smoothstep(1.7,11.5,wp.z+.46*sdzSeed);
     sdzPigment*=mix(vec3(.835,.929,.884),vec3(1.025,1.09,1.035),canopy77);
-    bh=mid+veins*.25;bs=.14;bd=.00032;
+    // Height goes through dFdx/dFdy inside sdzBump. Apply the footprint to
+    // bump strength, never differentiate the derivatives themselves.
+    bh=midRaw+veinRaw*.25;bs=.14;bd=.00032*(1.-max(midBlur,veinBlur));
   }
   #ifndef SDZ_BOTANY_ONLY
   else if(sdzKind==16) {
@@ -795,6 +808,29 @@ const fragmentBody= /* glsl */`
         roughnessFactor=clamp(.81*roughnessFactor+.03*ribbon76,.068,.43);
       }
       sdzPigment*=1.+.049*ribbon76;
+    } else if(patch76==8) {
+      // Alternating warp and weft, measured in metres. Filter each axis
+      // independently so the foreshortened thread disappears first.
+      vec2 freq78=vec2(294.,273.42);
+      vec2 resolved78=1.-smoothstep(vec2(.18),vec2(.49),footprint*freq78);
+      vec2 raw78=cos(uv76*freq78*6.2831853);
+      vec2 wave78=raw78*resolved78;
+      float thread78=.38*(wave78.x+wave78.y)+.24*wave78.x*wave78.y;
+      roughnessFactor=clamp(max(roughnessFactor,.729)+.073*thread78,.63,.965);
+      if(bs==0.){bh=.38*(raw78.x+raw78.y)+.24*raw78.x*raw78.y;bs=.27;bd=.000195*min(resolved78.x,resolved78.y);}
+    } else if(patch76==9) {
+      // Orange peel changes the clear lobe and the base lobe together.
+      float raw78=sdzPerlin(wp*244.), resolved78=1.-smoothstep(.00094,.0039,px);
+      float peel78=raw78*resolved78;
+      roughnessFactor=clamp(roughnessFactor+.069*peel78,.085,.89);
+      sdzFinish.y=clamp(sdzFinish.y+.065*peel78,.079,.65);
+      if(bs==0.){bh=raw78;bs=.27;bd=.000061*resolved78;}
+    } else if(patch76==10) {
+      float raw78=sdzPerlin(wp*245.), resolved78=1.-smoothstep(.00094,.00392,px);
+      float grit78=raw78*resolved78;
+      float grain78=sdzPerlin(wp*65.)*detail;
+      roughnessFactor=clamp(max(.596,roughnessFactor)+.116*grit78+.053*grain78,.48,.949);
+      if(bs==0.){bh=raw78;bs=.27;bd=.000089*resolved78;}
     }
   }
   #endif
@@ -802,12 +838,35 @@ const fragmentBody= /* glsl */`
   if(bs>0.)normal=sdzBump(normal,-vViewPosition,bh,bs,bd);
   diffuseColor.rgb=sdzPigment;
   float sdzR0=0.;
+  float sdzScatter=0.;
   if(sdzPane==1){
     sdzR0=pow2((sdzFinish.w-1.)/(sdzFinish.w+1.));
     float sdzCos=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-    float sdzF=sdzR0+(1.-sdzR0)*pow(1.-sdzCos,5.);
-    diffuseColor.a=1.-sdzBase.w*(1.-sdzF);
-    diffuseColor.a+=.062*(1.-diffuseColor.a)*(.36+.64*smoothstep(.42,.69,bh));
+    if(sdzKind==28){
+      // The water-lane mesh shares the transparent draw group. Its original
+      // interface stays separate from the new pane absorption model.
+      float sdzF=sdzR0+(1.-sdzR0)*pow(1.-sdzCos,5.);
+      diffuseColor.a=1.-sdzBase.w*(1.-sdzF);
+      diffuseColor.a+=.062*(1.-diffuseColor.a)*(.36+.64*smoothstep(.42,.69,bh));
+    } else {
+      // Snell path length and unpolarised dielectric Fresnel at the entry
+      // surface. Each modelled face already contributes its own interface.
+      float eta78=sdzFinish.w;
+      float ct78=sqrt(max(1.e-5,1.-(1.-sdzCos*sdzCos)/(eta78*eta78)));
+      vec2 a78=vec2(sdzCos,eta78*sdzCos), b78=vec2(eta78*ct78,ct78);
+      vec2 r78=(a78-b78)/(a78+b78);
+      float fresnel78=.5*dot(r78,r78);
+      float coat78=sdzFinish.x*(.04+.96*pow(1.-sdzCos,5.));
+      // A single alpha channel approximates absorption by luminance. Preserve
+      // chroma in the small scattered component and in coated specular tints.
+      float light78=clamp(dot(sdzPigment,vec3(.2126,.7152,.0722)),0.,1.);
+      float dust78=smoothstep(.42,.69,bh);
+      float density78=.026+.31*pow2(1.-sqrt(light78))+.029*dust78;
+      float loss78=1.-exp(-density78/ct78);
+      float through78=(1.-fresnel78)*(1.-coat78)*(1.-metalnessFactor);
+      diffuseColor.a=1.-sdzBase.w*through78*(1.-loss78);
+      sdzScatter=through78*loss78*(.118+.039*dust78);
+    }
   }
   if(sdzPane==2){
     diffuseColor.a=.055;
@@ -823,31 +882,45 @@ const physical= /* glsl */`
     material.sheenColor=sdzKind==12?vec3(.149):vec3(0.);
   #endif
   if(sdzKind==15)material.specularColor*=.56;
+  #ifdef USE_SHEEN
+    #ifndef SDZ_BOTANY_ONLY
+      if(patch76==8){
+        material.sheenColor=.12*sdzPigment;
+        material.sheenRoughness=.825;
+      }
+    #endif
+  #endif
   if(sdzPane==1){
     material.specularColor=mix(vec3(sdzR0),diffuseColor.rgb,metalnessFactor);
-    material.diffuseColor*=1.-sdzBase.w;
+    material.diffuseColor*=1.-sdzBase.w*(1.-sdzScatter);
   }
 `;
 
+// Read the active r169 chunk at compile time. A scene may have installed
+// additional shadow cascades since module initialisation. Accumulate the
+// already-shadowed incoming radiance immediately before the direct BRDF.
+function shadowedLeafLight(){
+  const chunk=THREE.ShaderChunk.lights_fragment_begin;
+  const start=chunk.indexOf('getDirectionalLightInfo(');
+  const at=chunk.indexOf('RE_Direct(',start);
+  if(start<0||at<0)throw new Error('缺少 Three.js 定向光着色段');
+  return 'vec3 sdzBack=vec3(0.);\n'+chunk.slice(0,at)+
+    'if(sdzFinish.z>0.)sdzBack+=directLight.color*max(0.,dot(-normal,directLight.direction));\n'+
+    chunk.slice(at);
+}
+
 const translucency= /* glsl */`
   if(sdzFinish.z>0.) {
-    vec3 sdzBack=vec3(0.);
-    #if NUM_DIR_LIGHTS > 0
-      for(int dl=0;dl<NUM_DIR_LIGHTS;dl++) {
-        sdzBack+=directionalLights[dl].color*max(0.,dot(-normal,directionalLights[dl].direction));
-      }
-    #endif
     reflectedLight.directDiffuse=mix(reflectedLight.directDiffuse,sdzBack*sdzPigment*RECIPROCAL_PI,sdzFinish.z);
     reflectedLight.directSpecular*=1.-sdzFinish.z;
     reflectedLight.indirectSpecular*=1.-sdzFinish.z;
   }
-  if(sdzPane==1){
-    // Blending applies the transmission weight. Do not attenuate the
-    // reflected component a second time for nearly clear windows.
-    float sdzInvA=1./max(diffuseColor.a,.001);
-    reflectedLight.directDiffuse*=sdzInvA;reflectedLight.indirectDiffuse*=sdzInvA;
-    reflectedLight.directSpecular*=sdzInvA;reflectedLight.indirectSpecular*=sdzInvA;
-  }
+`;
+
+// Straight-alpha compositing attenuates the destination. Compensate the
+// reflected light once, after Three has added its clearcoat lobe as well.
+const paneOutput= /* glsl */`
+  if(sdzPane==1)outgoingLight/=max(diffuseColor.a,.001);
 `;
 
 
@@ -914,7 +987,7 @@ function makeMaterial(source,geometry,table,areas,optim) {
     m.defines.SDZ_PACK_BITS=areas.bits;
     m.defines.SDZ_PACK_START=areas.indices;
   }
-  m.customProgramCacheKey=()=> 'sdz-v7-blender-surfaces-cached';
+  m.customProgramCacheKey=()=> 'sdz-v78-blender-surfaces-cached';
   m.onBeforeCompile=shader=>{
     shader.uniforms.sdzSurface={value:table};
     if(m.defines.SDZ_LATTICE_CACHE)shader.uniforms.sdzLattice={value:optim.lattice};
@@ -928,7 +1001,9 @@ function makeMaterial(source,geometry,table,areas,optim) {
       .replace('#include <common>','#include <common>\n'+fragmentHeader+(areas?areaHeader:''))
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+fragmentBody)
       .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n'+physical)
-      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(areas?areaLight:'')+translucency);
+      .replace('#include <lights_fragment_begin>',shadowedLeafLight())
+      .replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(areas?areaLight:'')+translucency)
+      .replace('#include <opaque_fragment>',paneOutput+'\n#include <opaque_fragment>');
   };
   return m;
 }

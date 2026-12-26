@@ -71,6 +71,7 @@ const make = (tag, cls, label) => {
 };
 const versions = /^(?:gym7_|dc7_|lx7_|w[cy]_\w+7$)/;
 const groups = [
+  ['光影精修', /^air77_lit_/],
   ['航拍核验', /^air77_/],
   ['逐层步行', /^walk73_/],
   ['来秀楼上行', /^lx72_/],
@@ -135,7 +136,7 @@ export function createShots({views, position, choose, close}) {
     b.title=[view.title, view.kind, view.refs.join(' ')].filter(Boolean).join('\n');
     const line = make('span','shotName', title);
     const meta = make('span','shotMeta');
-    if (view.air77) meta.append(make('b','newShot','v7.7'));
+    if (view.air77) meta.append(make('b','newShot',view.light78?'v7.8':'v7.7'));
     if (view.review) meta.append(make('b','newShot','v7.1'));
     if (recent) meta.append(make('b','newShot','v7'));
     const ids = view.refs.join('  ');

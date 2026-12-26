@@ -73,7 +73,11 @@ def finish(m):
  elif met>.36:typ=metal
  elif name.startswith('园林写实'):typ=plant
  groups=[n.node_tree.name for n in m.node_tree.nodes if n.type=='GROUP' and n.node_tree] if m and m.use_nodes else []
- return dict(surface76=m.get('sdz_surface76','') if m else '',name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
+ def specular(key,default):
+  if not p or p.inputs[key].is_linked:return default
+  return round(float(p.inputs[key].default_value),5)
+ finish78=m.get('sdz_surface78','') if m else ''
+ return dict(ior=specular('IOR',1.5),coat=specular('Coat Weight',0.),coatRough=specular('Coat Roughness',.2),surface78=finish78,surface76=(m.get('sdz_surface76','') or finish78) if m else '',name=name,rgb=c,metal=met,rough=rough,trans=trans,emit=emit,glow=list(p.inputs['Emission Color'].default_value[:3]) if p else [0]*3,
   role=m.get('sdz_role','') if m else '',tile=('vertical' if m.get('sdz_vertical_tile') else 'square' if m.get('sdz_square_tile') else '') if m else '',nodes=groups,group=typ)
 mats=[finish(None)]+[finish(m) for m in bpy.data.materials]
 matid={m['name']:i for i,m in enumerate(mats)}
@@ -171,6 +175,7 @@ def getmesh(o):
 def add(o,geo,ma,code=None):
  if geo is None:return
  extras=dict(name=o.name,zone=o.users_collection[0].name if o.users_collection else '')
+ if 'shoot_parent78' in o:extras.update(plant=True,part=o.data.name,source=o['shoot_parent78'])
  if code:extras['plant']=True;extras['source']=code;extras['name']=code;extras['part']=gl['meshes'][geo]['name']
  node=dict(name=o.name,mesh=geo,matrix=world(ma),extras=extras)
  gl['scenes'][0]['nodes'].append(append('nodes',node))

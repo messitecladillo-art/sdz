@@ -1,3 +1,7 @@
+import {installCampusShadows,aimSun,sunDirection,makeSky} from './daylight78.js';
+installCampusShadows();
+let wideSun;
+const farFocus=new THREE.Vector3(0,6,5), floorAim=new THREE.Vector3();
 import views from './views7.json';
 import {applyFullSurfaces} from './fullsurfaces.js';
 import {readFull,getModel} from './fullmodel.js';
@@ -46,40 +50,46 @@ let walker,terrain,surfaces,pond,hemi,fill,sunset=false,solar;
 const breeze={value:0},focus=new THREE.Vector3(1e5,0,1e5);
 let lastSceneMode='';
 const skies=[];
-function getFocus(){
- return walker.enabled?cam.position:controls.target;
-}
 function refreshSun(force=false){
  if(!model)return;
- const local=walker.enabled||cam.position.y<58&&cam.position.distanceTo(controls.target)<135;
- const mode=local?'near':'far',pt=getFocus();
- if(!force&&lastSceneMode===mode&&(!local||pt.distanceToSquared(focus)<30*30))return;
- // In flight, the altitude alone can exceed the update threshold even
- // when the exact snapped sun and shadow matrices remain unchanged.
- if(!force&&lastSceneMode===mode&&local&&focus.x===Math.round(pt.x/12)*12&&focus.z===Math.round(pt.z/12)*12)return;
+ const dir=sunDirection(sunset,solar);
+ if(force||!lastSceneMode){
+   aimSun(wideSun,farFocus,dir,299,.112,-.000062);
+   renderer.shadowMap.needsUpdate=true;
+ }
+ // Aerial coverage is fixed for the campus. Keep the fine map around the
+ // look-at point, in stepped increments, without thrashing while walking.
+ const local=walker.enabled||cam.position.distanceTo(controls.target)<135;
+ const mode=local?'near':'far';
+ let pt=walker.enabled?cam.position:controls.target;
+ if(walker.enabled&&cam.position.y>25){
+   cam.getWorldDirection(floorAim);
+   if(floorAim.y<-.08){
+     const travel=Math.min(188,(cam.position.y-6)/(-floorAim.y));
+     floorAim.multiplyScalar(travel).add(cam.position);
+     pt=floorAim;
+   }
+ }
+ const u=THREE.MathUtils.clamp(pt.x,-165,165),z=THREE.MathUtils.clamp(pt.z,-186,205);
+ if(!force&&lastSceneMode===mode&&Math.hypot(u-focus.x,z-focus.z)<23)return;
  lastSceneMode=mode;
- focus.set(local?Math.round(pt.x/12)*12:0,6,local?Math.round(pt.z/12)*12:5);
- const radius=local?89:299;
- const sun=sunset?new THREE.Vector3(-.74,.39,.69):solar?new THREE.Vector3(...solar.toward).negate():new THREE.Vector3(.67,.93,.59);
- key.position.copy(focus).addScaledVector(sun.normalize(),658);key.target.position.copy(focus);
- Object.assign(key.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:5,far:1390});
- key.shadow.normalBias=local?.048:.123;key.shadow.bias=local?-.000025:-.000075;
- key.shadow.camera.updateProjectionMatrix();key.target.updateMatrixWorld();
+ focus.set(Math.round(u/8)*8,6,Math.round(z/8)*8);
+ aimSun(key,focus,dir,89,.042,-.000020);
  renderer.shadowMap.needsUpdate=true;
 }
 function setSky(isEvening){
  sunset=isEvening;
  $('light').setAttribute('aria-pressed',String(sunset));
- if(!skies[+sunset])skies[+sunset]=daylight(sunset);
+ if(!skies[+sunset])skies[+sunset]=makeSky(sunset,sunDirection(sunset,solar));
  scene.environment=scene.background=skies[+sunset];
- scene.environmentIntensity=sunset?.27:.401;scene.backgroundIntensity=sunset?1.18:1.09;
+ scene.environmentIntensity=sunset?.248:.362;scene.backgroundIntensity=sunset?1.085:1.035;
  renderer.toneMappingExposure=sunset?.93:.957*2**(model?.userData.exposure??-.12);
  hemi.color.set(sunset?0xffedda:0xe8f2ff);hemi.groundColor.set(sunset?0xab998b:0x696c67);
  hemi.intensity=sunset?1.03:.814;
  key.color.set(sunset?0xffb26f:0xfff9f1);key.intensity=sunset?3.49:2.62;
  if(!sunset&&solar){key.color.fromArray(solar.color).lerp(new THREE.Color(0xfffcf8),.695);key.intensity=solar.energy*.858;}
  fill.color.set(sunset?0x96aed5:0xc9dcf3);fill.intensity=sunset?.54:.246;
- if(scene.fog)scene.fog.color.set(sunset?0xf0c9ae:0xbccbd5);
+ if(scene.fog)scene.fog.color.set(sunset?0xe4b59c:0xcbdbe7);
  refreshSun(true);invalidate();
 }
 function toggleSun(){setSky(!sunset);}
@@ -154,7 +164,7 @@ function showError(e){
 }
 async function openBuffer(bytes){
   if(new Uint8Array(bytes,0,2)[0]===31){
-    status('正在解压 v7 校园模型…');
+    status('正在解压 v7.8 校园模型…');
     if(!globalThis.DecompressionStream)throw Error('此浏览器无法解压模型，请使用新版 Edge 或 Chrome。');
     bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }
@@ -181,11 +191,13 @@ async function openBuffer(bytes){
   terrain=loadedTerrain;
   model=next;box=bounds;scene.add(model);
   model.traverse(obj=>{if(obj.isMesh){obj.castShadow=!obj.material.transparent;obj.receiveShadow=true;}});
+  for(const sky of skies)sky?.dispose();
+  skies.length=0;
   solar=model.userData.lights?.find(x=>x.type==='SUN');
   if(packed)Object.assign(canvas.dataset,{build:meta.build,views:views.length,source:meta.sourceSHA256,full:String(!!full),
       trianglesTotal:meta.sceneTris+meta.plantTris,trees:meta.trees,lights:meta.lights,materials:meta.blenderMaterials});
   surfaces=full?applyFullSurfaces(model,renderer,{terrain,areaIntensity:1}):null;
-  pond=recognized?makePond(model,breeze):null;
+  pond=recognized?makePond(model,breeze,renderer.extensions.has("EXT_color_buffer_float")):null;
   status('正在设置光影…');await yieldPaint();
   visibility=full?makeVisibility(model,renderer):null;
   setupLight();setSky(sunset);
@@ -239,7 +251,7 @@ function setupLight(){
   key.shadow.camera.updateProjectionMatrix();
   controls.maxDistance=span*5.3;controls.minDistance=Math.max(2.0,span*.008);
   cam.near=Math.max(.09,span/2300);cam.far=span*12+700;cam.updateProjectionMatrix();
-  scene.fog=new THREE.FogExp2(0xdce3dc,.00107);
+  scene.fog=new THREE.FogExp2(0xdce3dc,.00148);
 }
 function gateLens() {
   const {eye,target}=locations[1],forward=target.clone().sub(eye).normalize();
@@ -321,7 +333,7 @@ function draw(now){
   if(dirty||changed||flight){
     refreshSun();
     const updateSun=renderer.shadowMap.needsUpdate;
-    const canCull=visibility&&(!updateSun||cam.position.y<60);
+    const canCull=!!visibility;
     if(canCull&&updateSun){
       const target=renderer.getRenderTarget();
       try{
@@ -340,7 +352,7 @@ function draw(now){
       let stats;
       if(hdr)stats=contactPass(scene,cam);
       else{renderer.render(scene,cam);stats=renderer.info.render;}
-      Object.assign(canvas.dataset,{shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
+      Object.assign(canvas.dataset,{revision:'7.8',sunMode:sunset?'evening':'day',shadowLevels:2,shading:hdr?'ambient':'standard',drawCalls:stats.calls,triangles:stats.triangles,mode:isWalk?'walk':'orbit',
         x:(cam.position.x+150).toFixed(3),z:(cam.position.z+213).toFixed(3),eye:cam.position.y.toFixed(3),
         yaw:cam.rotation.y.toFixed(4),surface:reflecting?'water':'dry'});
       dirty=false;painted=true;
@@ -355,46 +367,6 @@ function resize(){
   if(walker.enabled)walker.resize();else if(current>=0&&!flight)cam.fov=lensFor(current);
   cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false);
   if(!walker.enabled&&current===0&&model&&!flight){const v=overview();cam.position.copy(v.eye);controls.target.copy(v.target);}
-}
-function cloudNoise(x,y) {
-  const ix=Math.floor(x),iy=Math.floor(y);
-  let u=x-ix,v=y-iy;u=u*u*(3-2*u);v=v*v*(3-2*v);
-  const random=(a,b)=>{
-    let h=Math.imul(a,374761393)+Math.imul(b,668265263);
-    h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;
-  };
-  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(random(ix,iy),random(ix+1,iy),u),
-    THREE.MathUtils.lerp(random(ix,iy+1),random(ix+1,iy+1),u),v);
-}
-function daylight(evening) {
-  const sheet=document.createElement('canvas');sheet.width=1536;sheet.height=768;
-  const context=sheet.getContext('2d'),wash=context.createLinearGradient(0,0,0,sheet.height);
-  const stops=evening?[[0,'#535d91'],[.28,'#8892b8'],[.4,'#efad87'],[.475,'#ffca90'],[.52,'#e4c7aa'],[.68,'#848072'],[1,'#6e655b']]:
-    [[0,'#537eab'],[.28,'#7e9fbc'],[.42,'#aac2d6'],[.495,'#cfdae5'],[.55,'#bbc5bf'],[.68,'#949c88'],[1,'#777e6e']];
-  for(const [stop,color] of stops)wash.addColorStop(stop,color);
-  context.fillStyle=wash;context.fillRect(0,0,sheet.width,sheet.height);
-  const sunVector=solar?new THREE.Vector3(...solar.toward).negate().normalize():null;
-  const sunDir=evening?2.391:sunVector?Math.PI+Math.atan2(sunVector.z,sunVector.x):.722;
-  const sunHeight=evening?.31:sunVector?Math.asin(sunVector.y):.77;
-  const skyPixels=context.getImageData(0,0,sheet.width,sheet.height),pixels=skyPixels.data;
-  for(let y=0;y<sheet.height/2;y++){
-    const elev=Math.PI*(.5-y/sheet.height),height=Math.sin(elev),radius=Math.cos(elev)/(.10+height);
-    const nearHorizon=THREE.MathUtils.smoothstep(height,.012,.14);
-    for(let x=0;x<sheet.width;x++){
-      const azimuth=2*Math.PI*x/sheet.width;
-      const px=3.2*radius*Math.cos(azimuth)+6.4,py=3.2*radius*Math.sin(azimuth)+8.9;
-      const noise=.53*cloudNoise(px,py)+.26*cloudNoise(px*2.12,py*2.12)
-                 +.14*cloudNoise(px*4.5,py*4.5)+.07*cloudNoise(px*9.3,py*9.3);
-      const alpha=.81*nearHorizon*THREE.MathUtils.smoothstep(noise,.49,.703);
-      const dot=Math.cos(azimuth-sunDir)*Math.cos(elev)*Math.cos(sunHeight)+height*Math.sin(sunHeight);
-      const sun=Math.pow(Math.max(0,dot),22)*.36+Math.pow(Math.max(0,dot),220)*.66+Math.pow(Math.max(0,dot),14500)*1.33;
-      const i=(y*sheet.width+x)*4;
-      for(let k=0;k<3;k++)pixels[i+k]=Math.round(THREE.MathUtils.lerp(pixels[i+k],(evening?[255,213,175]:[250,250,245])[k],alpha)+sun*[142,107,80][k]);
-    }
-  }
-  context.putImageData(skyPixels,0,0);
-  const sky=new THREE.CanvasTexture(sheet);sky.colorSpace=THREE.SRGBColorSpace;sky.mapping=THREE.EquirectangularReflectionMapping;
-  return sky;
 }
 function start(){
   try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance',alpha:false});}
@@ -415,6 +387,10 @@ function start(){
   key=new THREE.DirectionalLight(0xfff3e7,2.04);key.castShadow=true;
   key.shadow.mapSize.set(Math.min(renderer.capabilities.maxTextureSize,4096),Math.min(renderer.capabilities.maxTextureSize,4096));
   key.shadow.normalBias=.14;key.shadow.bias=-.00038;scene.add(key,key.target);
+  wideSun=new THREE.DirectionalLight(0xffffff,0);
+  wideSun.castShadow=true;wideSun.shadow.mapSize.copy(key.shadow.mapSize);
+  wideSun.shadow.autoUpdate=false;wideSun.shadow.needsUpdate=true;
+  scene.add(wideSun,wideSun.target);
   fill=new THREE.DirectionalLight(0xddedff,.34);fill.position.set(130,65,-95);scene.add(fill);
   walker=createWalk({cam,canvas,controls,invalidate,leave:openOrbit,light:toggleSun,views});
   attachCycles(cam,canvas,[...views,...air77],walker);
@@ -424,7 +400,7 @@ function start(){
   canvas.addEventListener('pointerdown',()=>canvas.focus({preventScroll:true}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate();});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;fence=null;if(raf)cancelAnimationFrame(raf);raf=0;status('三维图形暂时中断，正在等待恢复…');});
-  canvas.addEventListener('webglcontextrestored',()=>{lost=false;renderer.shadowMap.needsUpdate=true;status('');invalidate();});
+  canvas.addEventListener('webglcontextrestored',()=>{lost=false;wideSun.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;status('');invalidate();});
   addEventListener('resize',()=>{sizePending=true;invalidate();});
   addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT')return;
@@ -451,7 +427,7 @@ async function boot(){
       img.src='/render/'+first+'.png';
     }).catch(()=>{});
   }
-  status('正在读取 v7 校园模型…');await yieldPaint();
+  status('正在读取 v7.8 校园模型…');await yieldPaint();
   try{
     const bytes=await getModel(status);
     if(bytes)await openBuffer(bytes);
