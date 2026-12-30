@@ -1,6 +1,6 @@
 # 新民西路旧址的建模记录
 
-本文是早期底模记录。当前漫游的建模范围、层间连接和统计见 [v7.11 查看器说明](src/viewer/README.md)。
+[v7.12 可编辑总模型和离线漫游](https://github.com/messitecladillo-art/sdz/releases/tag/v7.12)已发布。[本版说明](src/viewer712/README.md)列出本轮修订和网页部署方法。以下内容保留早期底模记录，[v7.11 则另有层间连接和统计](src/viewer/README.md)。
 
 ## 哪些地方能从资料里看见
 

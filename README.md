@@ -2,13 +2,19 @@
 
 **新民西路 138 号**　｜　丹阳老城　｜　迁校前的校园三维复原
 
-**[下载离线漫游包（483 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/Danyang-offline.zip)**　·　[完整校内 GLB（1.63 GB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/campus.glb)　·　[发布记录](https://github.com/messitecladillo-art/sdz/releases/tag/v7.11)　·　[查看器说明](src/viewer/README.md)
+## v7.12 校园总模型与漫游
 
-体验漫游只需下载离线包，解压后用 Chrome 或 Edge 打开里面的 HTML。按 **K** 可以按地点或物件编号查找。
+**[下载 Blender 总模型（220 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.12/Danyang-v7.12.blend)**　·　**[下载离线漫游（414 MB）](https://github.com/messitecladillo-art/sdz/releases/download/v7.12/Danyang-offline.zip)**　·　[版本记录](https://github.com/messitecladillo-art/sdz/releases/tag/v7.12)　·　[校验清单](SHA256SUMS)
 
-部署静态站点时，将本版 `campus.glb` 下载到与 `index.html` 相同的目录。GitHub 的源码压缩包不包含这两个大型下载文件。仓库中的 [SHA256SUMS](SHA256SUMS) 可核对下载结果。
+这一版修订了来秀楼西楼梯、文昌苑食堂门头、成达楼中庭和操场周边，也补了操场栏杆和小卖部。未拍清的部位仍包含推定，欢迎校友按具体位置指出差异。
 
-## v7.11 完整校园漫游
+- **编辑模型**　用 Blender 4.5 LTS 打开 `Danyang-v7.12.blend`。发布副本已在 Blender 4.5.9 中独立重开并核验。仓库根目录的 `Danyang.blend` 保留作早期版本。
+- **离线漫游**　下载并解压离线包，用 Chrome 或 Edge 打开包内的 `index.html`，选择同目录的 `campus-712.sdz`。按 **K** 查找地点。首次加载较慢时可使用 `batch.html` 分批启动。
+- **搭建网站**　下载同版本源码和离线包，按[查看器说明](src/viewer712/README.md)生成静态站点。根目录的 `index.html` 使用配套的 `stream712` 数据目录。大型模型和离线包分别列在 GitHub Releases 的 Assets 下。
+
+下文保留历版对照图和建模记录。v7.11 的 GLB 和单文件网页使用上一代数据格式。
+
+## v7.11 完整校园漫游（历史记录）
 
 ![九处模型近景](src/viewer/assets/closeups711.jpg)
 
@@ -134,14 +140,14 @@ v7.6 更新校园总图及玻璃、釉砖、石材、金属、墙面、木作和
 
 模型覆盖校园主要建筑的外观和室外空间。楼高、背立面、校史陈列室的具体落位、部分附楼用途、树木和小品存在估计。远处城区是单独的渲染衬景。没有逐间复原室内，也没有实测图纸或点云支持工程级定位。[查看各区域依据及复现方法](MODEL.md)
 
-## 文件与编辑
+## 早期版本的文件与编辑
 
 | 文件 | 用途 |
 | --- | --- |
 | [Danyang.blend](Danyang.blend) | Blender 4.5 LTS 精细版，按片区分集合，带 17 个相机、程序材质和日光环境。默认以实体模式打开，可按数字键盘 0 看相机，F12 渲染。 |
 | [campus.glb](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/campus.glb) | v7.11 校内模型，保留立面、铭文和室内陈设，保留原树叶和倒角，附带材质和灯光参数。可导入支持 glTF 2.0 的软件。 |
 | [Danyang-offline.zip](https://github.com/messitecladillo-art/sdz/releases/download/v7.11/Danyang-offline.zip) | 内嵌 GLB 和查看器的单文件网页，解压后使用。 |
-| [index.html](index.html) | 静态站点入口，同目录下放置 campus.glb。直接双击此分离版时，可把 GLB 拖入页面。 |
+| [v7.11 index.html](https://github.com/messitecladillo-art/sdz/blob/v7.11/index.html) | 静态站点入口，同目录下放置 campus.glb。直接双击此分离版时，可把 GLB 拖入页面。 |
 | [guide.html](guide.html) · [images](images/) | 11 处渲染机位导览、全校鸟瞰与正投影总图。 |
 | [src](src/) | 生成脚本、复核脚本、查看器源码、打包器及 [Three.js 许可](src/viewer/LICENSE-three.txt)。 |
 
